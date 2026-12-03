@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>₿ 사이클 추적기</title>
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="₿사이클">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#0b1020;--card:#141b31;--card2:#1b2442;--line:#2a3560;--tx:#e8ecf7;--sub:#93a0c4;--up:#ff4d5e;--dn:#3d8bff;--gold:#f7a928;--ok:#34d399;--warn:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:820px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 28px)}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+header img{width:42px;height:42px;border-radius:11px}
+header h1{font-size:20px;margin:0;line-height:1.2}
+header p{margin:0;color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.price{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:6px}
+.price .big{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.price .chg{font-size:17px;font-weight:700}
+.muted{color:var(--sub);font-size:13px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.verdict{border-radius:14px;padding:12px 14px;margin-top:10px;font-weight:700;font-size:17px;display:flex;gap:10px;align-items:center}
+.verdict small{display:block;font-weight:400;font-size:14px;color:var(--tx);opacity:.9;margin-top:2px}
+.v-ok{background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.5)}
+.v-strong{background:rgba(255,77,94,.13);border:1px solid rgba(255,77,94,.5)}
+.v-weak{background:rgba(61,139,255,.14);border:1px solid rgba(61,139,255,.5)}
+.v-danger{background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.6)}
+.verdict .ic{font-size:26px}
+.chartbox{position:relative;padding:8px 6px 6px}
+canvas#cv{width:100%;height:430px;display:block;touch-action:none;border-radius:10px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:0 4px 8px}
+.tools button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px}
+.tools button.on{background:var(--gold);color:#1a1200;border-color:var(--gold);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--sub);margin:8px 6px 0}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card2);border-radius:12px;padding:11px 12px}
+.stat .k{font-size:13px;color:var(--sub)}
+.stat .v{font-size:22px;font-weight:800;margin-top:2px}
+.stat .s{font-size:12.5px;color:var(--sub)}
+h2{font-size:17px;margin:0 0 10px}
+.clock{position:relative;height:56px;margin:18px 6px 6px}
+.clock .bar{position:absolute;left:0;right:0;top:22px;height:10px;border-radius:6px;background:linear-gradient(90deg,#3d8bff 0%,#3d8bff 33%,#ff4d5e 33%,#ff4d5e 100%);opacity:.35}
+.clock .fill{position:absolute;left:0;top:22px;height:10px;border-radius:6px;background:linear-gradient(90deg,#3d8bff,#f7a928)}
+.clock .dot{position:absolute;top:15px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;border:4px solid var(--gold);box-shadow:0 0 10px rgba(247,169,40,.8)}
+.clock .lab{position:absolute;top:40px;font-size:12px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}
+.clock .lab.top{top:0}
+.ms{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ms:first-of-type{border-top:0}
+.ms .b{flex:0 0 auto;font-size:13px;font-weight:700;border-radius:8px;padding:3px 8px;height:fit-content;white-space:nowrap}
+.b-ok{background:rgba(52,211,153,.18);color:var(--ok)}.b-no{background:rgba(255,77,94,.18);color:var(--up)}.b-wait{background:rgba(147,160,196,.18);color:var(--sub)}.b-now{background:rgba(247,169,40,.2);color:var(--gold)}
+.ms .t{font-weight:700;font-size:15px}.ms .d{font-size:13.5px;color:var(--sub)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:600;font-size:12.5px}
+canvas#dv{width:100%;height:150px;display:block}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns button,.btns label{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer}
+details summary{cursor:pointer;font-weight:700;font-size:16px}
+details img{width:100%;border-radius:10px;margin-top:10px}
+.note{font-size:13.5px;color:var(--sub);line-height:1.65}
+.note b{color:var(--tx)}
+.interp{font-size:15px;line-height:1.7}
+.interp p{margin:0 0 8px}
+#status{font-size:12px;color:var(--sub);text-align:right;margin:-4px 4px 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="icon-192.png" alt="">
+  <div><h1>₿ 비트코인 사이클 추적기</h1><p>2017~2030 쐐기형 그래프 시나리오, 실제로 따라가는지 매일 기록</p></div>
+</header>
+
+<div class="card">
+  <div class="price">
+    <div><div class="muted">비트코인 현재가 (BTC/USDT)</div><div class="big" id="px">불러오는 중…</div></div>
+    <div style="text-align:right"><div class="chg" id="chg"></div><div class="muted" id="upd"></div></div>
+  </div>
+  <div id="verdict"></div>
+</div>
+
+<div class="card chartbox">
+  <div class="tools">
+    <button data-r="all" class="on">전체</button>
+    <button data-r="cycle">이번 사이클</button>
+    <button data-r="ahead">앞으로</button>
+    <button id="logbtn">로그 눈금</button>
+  </div>
+  <canvas id="cv"></canvas>
+  <div class="legend">
+    <span><i style="border-color:#e9edf7"></i>천장선·바닥선</span>
+    <span><i style="border-color:#f7a928;border-top-style:dashed"></i>그래프의 예상 경로</span>
+    <span><i style="border-color:rgba(247,169,40,.35);border-top-width:8px"></i>허용 범위 ±15%</span>
+    <span><i style="border-color:#a78bfa;border-top-style:dotted"></i>추적 시작</span>
+  </div>
+  <div class="muted" style="margin:6px 6px 0">두 손가락으로 벌리면 확대, 한 손가락으로 끌면 이동, 누르면 그 시점 값을 보여줍니다. 두 번 누르면 원래대로.</div>
+</div>
+<div id="status"></div>
+
+<div class="card">
+  <h2>📍 지금 위치</h2>
+  <div class="grid" id="stats"></div>
+</div>
+
+<div class="card">
+  <h2>⏱ 사이클 시계</h2>
+  <div class="clock" id="clock"></div>
+  <div class="muted" id="clocktxt" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+  <h2>🧭 자동 해석</h2>
+  <div class="interp" id="interp"></div>
+</div>
+
+<div class="card">
+  <h2>✅ 시나리오 점검표</h2>
+  <div id="milestones"></div>
+</div>
+
+<div class="card">
+  <h2>📒 추적 일지 (앱을 연 날마다 자동 기록)</h2>
+  <div class="muted" style="margin-bottom:6px">예상 경로와의 차이(괴리율) 변화 — 0% 선 위면 그래프보다 강하고, 아래면 약합니다.</div>
+  <canvas id="dv"></canvas>
+  <div style="max-height:340px;overflow:auto;margin-top:8px"><table id="logt"></table></div>
+  <div class="btns">
+    <button id="exp">기록 내보내기(백업)</button>
+    <label>기록 가져오기<input type="file" id="imp" accept=".json" hidden></label>
+    <button id="refresh">지금 새로고침</button>
+  </div>
+</div>
+
+<div class="card">
+  <details>
+    <summary>🖼 원본 그래프 보기</summary>
+    <img src="original.jpg" alt="원본 그래프">
+  </details>
+</div>
+
+<div class="card note">
+  <h2>📘 읽는 법</h2>
+  <p><b>천장선(저항선, 위에서 막는 선)</b>: 2017년 12월 19,892달러 → 2021년 4월 64,899달러 → 2025년 10월 126,296달러 고점을 잇는 직선입니다. 2030년 10월쯤 약 19.4만 달러에 닿습니다.</p>
+  <p><b>바닥선(지지선, 아래에서 받치는 선)</b>: 2020년 3월 3,858달러 → 2022년 11월 15,460달러 저점을 잇는 직선입니다. 월봉(한 달을 막대 하나로 그린 것) 종가가 이 선 아래로 닫히면 이 그래프의 시나리오가 깨지는 신호로 봅니다.</p>
+  <p><b>예상 경로(금색 점선)</b>: 원본 그래프의 흰 막대(미래 예측)를 눈으로 읽어 옮긴 근사치입니다. 2027년 7월쯤 3만 달러대 바닥, 2030년 10월쯤 약 19.8만 달러 고점입니다.</p>
+  <p><b>괴리율(차이 비율)</b>: 실제 가격이 예상 경로보다 몇 % 높거나 낮은지입니다. ±15% 안이면 "경로대로"로 봅니다.</p>
+  <p>⚠ 이 그래프는 소셜미디어의 예측 그림일 뿐 확정된 미래가 아닙니다. 과거 고점·저점 세 개를 직선으로 이은 것이라, 다음 사이클이 같은 모양으로 반복된다는 보장은 없습니다. 이 앱은 "맞는지 틀리는지"를 확인하는 도구로 써 주세요.</p>
+  <p class="muted">가격 출처: 바이낸스(실패 시 CryptoCompare). 2016.7~2017.7 막대는 근사치입니다. 기록은 이 기기·이 브라우저에만 저장되니 가끔 백업해 두세요.</p>
+</div>
+</div>
+
+<script>
+'use strict';
+/* ===== 원본 그래프 정의 ===== */
+const M=(y,m)=>y*12+(m-1);           // 월 번호
+const MC=(y,m)=>M(y,m)+0.5;          // 그 달의 가운데
+const PIV_TOP=[{m:MC(2017,12),p:19891.99},{m:MC(2021,4),p:64899},{m:MC(2025,10),p:126296}];
+const PIV_BOT=[{m:MC(2020,3),p:3858},{m:MC(2022,11),p:15460}];
+const RES_SLOPE=(126296-19891.99)/(PIV_TOP[2].m-PIV_TOP[0].m);
+const SUP_SLOPE=(15460-3858)/(PIV_BOT[1].m-PIV_BOT[0].m);
+const res=mf=>19891.99+(mf-PIV_TOP[0].m)*RES_SLOPE;
+const sup=mf=>3858+(mf-PIV_BOT[0].m)*SUP_SLOPE;
+// 원본 그래프의 흰 막대(예측)를 읽은 경로점
+const PATH=[[2026,11,52000],[2026,12,50000],[2027,3,38000],[2027,7,32000],[2027,10,40000],[2028,3,45000],[2028,6,47000],[2028,9,62000],[2028,12,90000],[2029,4,72000],[2029,7,125000],[2029,11,100000],[2030,2,135000],[2030,6,145000],[2030,8,165000],[2030,10,198000]].map(([y,m,p])=>({m:MC(y,m),p}));
+const BOT_ZONE={a:M(2027,5),b:M(2027,11),lo:28000,hi:36000};
+const TOP_ZONE={a:M(2030,8),b:M(2031,1),lo:185000,hi:200000};
+const ATH=126296, ATH_M=MC(2025,10), BOT_M=MC(2027,7), TOP_M=MC(2030,10);
+const BAND=0.15;
+function proj(mf){
+  if(mf<PATH[0].m||mf>PATH[PATH.length-1].m)return null;
+  for(let i=1;i<PATH.length;i++){const a=PATH[i-1],b=PATH[i];if(mf<=b.m){return a.p+(b.p-a.p)*(mf-a.m)/(b.m-a.m)}}
+  return null;
+}
+// 2016.7~2017.7 근사 월봉 (바이낸스 상장 전)
+const PRE=[[2016,7,673,704,612,624],[2016,8,624,627,535,575],[2016,9,575,630,590,609],[2016,10,609,720,606,700],[2016,11,700,754,680,742],[2016,12,742,975,742,964],[2017,1,964,1153,750,970],[2017,2,970,1200,920,1190],[2017,3,1190,1290,890,1080],[2017,4,1080,1350,1060,1350],[2017,5,1350,2760,1350,2300],[2017,6,2300,3000,2100,2480],[2017,7,2480,2950,1830,2875]].map(r=>({m:M(r[0],r[1]),o:r[2],h:r[3],l:r[4],c:r[5],approx:1}));
+
+/* ===== 공통 ===== */
+const $=id=>document.getElementById(id);
+const fmt=v=>v==null?'-':'$'+Math.round(v).toLocaleString('en-US');
+const fmtK=v=>v>=1e4?(v/1e4).toFixed(v>=1e5?1:(v%1e4?1:0)).replace(/\.0$/,'')+'만':v>=1000?(v/1000).toFixed(v%1000?1:0).replace(/\.0$/,'')+'천':String(Math.round(v));
+const pct=(v,d=1)=>(v>=0?'+':'')+(v*100).toFixed(d)+'%';
+const ymLabel=m=>`${Math.floor(m/12)}.${String(Math.floor(m)%12+1).padStart(2,'0')}`;
+const kstNow=()=>new Date(Date.now()+9*3600e3);
+const todayKey=()=>kstNow().toISOString().slice(0,10);
+function nowMF(){const d=new Date();const y=d.getUTCFullYear(),mo=d.getUTCMonth();const dim=new Date(Date.UTC(y,mo+1,0)).getUTCDate();return y*12+mo+(d.getUTCDate()-1+d.getUTCHours()/24)/dim}
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ===== 데이터 ===== */
+let C=[];             // 월봉 [{m,o,h,l,c}]
+let TICK=null;        // {p, chg}
+let LOG=LS.get('bct_log',[]);
+let START=LS.get('bct_start',null);
+if(!START){START={d:todayKey(),mf:nowMF()};LS.set('bct_start',START)}
+
+async function getJSON(u,ms=12000){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);try{const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+function fromBinance(rows){return rows.map(r=>{const d=new Date(r[0]);return{m:d.getUTCFullYear()*12+d.getUTCMonth(),o:+r[1],h:+r[2],l:+r[3],c:+r[4]}})}
+async function loadCandles(){
+  const hosts=['https://api.binance.com','https://data-api.binance.vision','https://api1.binance.com'];
+  for(const h of hosts){try{const j=await getJSON(`${h}/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=1000`);if(Array.isArray(j)&&j.length>12)return{src:'바이낸스',c:fromBinance(j)}}catch(e){}}
+  try{const j=await getJSON('https://min-api.cryptocompare.com/data/v2/histoday?fsym=BTC&tsym=USD&allData=true',20000);
+    const days=j.Data.Data.filter(d=>d.close>0);const map=new Map();
+    for(const d of days){const t=new Date(d.time*1000);const m=t.getUTCFullYear()*12+t.getUTCMonth();const x=map.get(m);if(!x)map.set(m,{m,o:d.open,h:d.high,l:d.low,c:d.close});else{x.h=Math.max(x.h,d.high);x.l=Math.min(x.l,d.low);x.c=d.close}}
+    const arr=[...map.values()].filter(x=>x.m>=M(2017,8)).sort((a,b)=>a.m-b.m);if(arr.length>12)return{src:'CryptoCompare',c:arr}}catch(e){}
+  return null;
+}
+async function loadTicker(){
+  const hosts=['https://api.binance.com','https://data-api.binance.vision'];
+  for(const h of hosts){try{const j=await getJSON(`${h}/api/v3/ticker/24hr?symbol=BTCUSDT`,8000);if(j&&j.lastPrice)return{p:+j.lastPrice,chg:+j.priceChangePercent/100}}catch(e){}}
+  try{const j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true',8000);return{p:j.bitcoin.usd,chg:j.bitcoin.usd_24h_change/100}}catch(e){}
+  return null;
+}
+function mergeCandles(live){
+  const map=new Map();
+  for(const x of PRE)map.set(x.m,x);
+  for(const x of LS.get('bct_candles',[]))map.set(x.m,x);   // 누적 저장분
+  if(live)for(const x of live)map.set(x.m,x);
+  C=[...map.values()].sort((a,b)=>a.m-b.m);
+  LS.set('bct_candles',C.filter(x=>!x.approx));
+}
+function applyTick(){
+  if(!TICK||!C.length)return;const cur=Math.floor(nowMF());let last=C[C.length-1];
+  if(last.m<cur){last={m:cur,o:last.c,h:TICK.p,l:TICK.p,c:TICK.p};C.push(last)}
+  if(last.m===cur){last.c=TICK.p;last.h=Math.max(last.h,TICK.p);last.l=Math.min(last.l,TICK.p)}
+}
+const curPrice=()=>TICK?TICK.p:(C.length?C[C.length-1].c:null);
+
+/* ===== 기록 ===== */
+function writeLog(){
+  const p=curPrice();if(!p)return;const mf=nowMF();const pr=proj(mf);
+  const e={d:todayKey(),p:Math.round(p),proj:pr?Math.round(pr):null,dev:pr?+(p/pr-1).toFixed(4):null,sup:Math.round(sup(mf)),res:Math.round(res(mf))};
+  const i=LOG.findIndex(x=>x.d===e.d);if(i>=0)LOG[i]=e;else LOG.push(e);
+  LOG.sort((a,b)=>a.d<b.d?-1:1);LS.set('bct_log',LOG);
+}
+
+/* ===== 차트 ===== */
+const cv=$('cv'),ctx=cv.getContext('2d');
+let VIEW={a:M(2016,6),b:M(2031,9)};let LOGSCALE=false;let SEL=null;
+const DEF={all:{a:M(2016,6),b:M(2031,9)},cycle:{a:M(2024,1),b:M(2031,3)},ahead:{a:M(2026,1),b:M(2031,3)}};
+function size(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);return{W:r.width,H:r.height}}
+function niceStep(range,n){const raw=range/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return(f<1.5?1:f<3?2:f<7?5:10)*p}
+function draw(){
+  const{W,H}=size();const P={l:8,r:52,t:14,b:26};const w=W-P.l-P.r,h=H-P.t-P.b;
+  const{a,b}=VIEW;
+  // y 범위: 보이는 막대 + 예상 경로 + 영역
+  let lo=Infinity,hi=-Infinity;
+  for(const x of C)if(x.m+1>=a&&x.m<=b){lo=Math.min(lo,x.l);hi=Math.max(hi,x.h)}
+  for(let mf=a;mf<=b;mf+=0.5){const q=proj(mf);if(q){lo=Math.min(lo,q*(1-BAND));hi=Math.max(hi,q*(1+BAND))}}
+  if(TOP_ZONE.b>=a&&TOP_ZONE.a<=b)hi=Math.max(hi,TOP_ZONE.hi);
+  if(BOT_ZONE.b>=a&&BOT_ZONE.a<=b)lo=Math.min(lo,BOT_ZONE.lo);
+  if(!isFinite(lo)){lo=1000;hi=200000}
+  let y0,y1;
+  if(LOGSCALE){y0=Math.log10(Math.max(lo*0.8,300));y1=Math.log10(hi*1.12)}
+  else{y0=(b-a>100)?-hi*0.07:Math.max(-hi*0.03,lo-(hi-lo)*0.08);y1=hi+(hi-Math.max(0,y0))*0.07}
+  const X=mf=>P.l+(mf-a)/(b-a)*w;
+  const Y=v=>{const t=LOGSCALE?Math.log10(Math.max(v,1)):v;return P.t+h-(t-y0)/(y1-y0)*h};
+  ctx.fillStyle='#0e1428';ctx.fillRect(0,0,W,H);
+  // 격자
+  ctx.font='11px sans-serif';ctx.textBaseline='middle';
+  let ticks=[];
+  if(LOGSCALE){for(let e=2;e<=6;e++)for(const f of[1,2,5]){const v=f*10**e;const t=Math.log10(v);if(t>=y0&&t<=y1)ticks.push(v)}}
+  else{const st=niceStep(y1-y0,6);for(let v=Math.max(0,Math.ceil(y0/st)*st);v<=y1;v+=st)ticks.push(v)}
+  for(const v of ticks){const y=Y(v);ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(P.l,y);ctx.lineTo(P.l+w,y);ctx.stroke();ctx.fillStyle='#7d89ad';ctx.textAlign='left';ctx.fillText(fmtK(v),P.l+w+5,y)}
+  ctx.textAlign='center';ctx.textBaseline='top';
+  const yStep=(b-a)>96?2:1;
+  for(let y=Math.ceil(a/12);y*12<=b;y++){if(y%yStep)continue;const x=X(y*12);ctx.strokeStyle='rgba(255,255,255,.05)';ctx.beginPath();ctx.moveTo(x,P.t);ctx.lineTo(x,P.t+h);ctx.stroke();ctx.fillStyle='#7d89ad';ctx.fillText(String(y),x,P.t+h+7)}
+  ctx.save();ctx.beginPath();ctx.rect(P.l,P.t,w,h);ctx.clip();
+  // 영역 상자
+  const zone=(z,col,txt)=>{const x1=X(z.a),x2=X(z.b),ya=Y(z.hi),yb=Y(z.lo);ctx.fillStyle=col;ctx.fillRect(x1,ya,x2-x1,yb-ya);ctx.strokeStyle=col.replace(/[\d.]+\)$/,'.8)');ctx.setLineDash([3,3]);ctx.strokeRect(x1,ya,x2-x1,yb-ya);ctx.setLineDash([]);return{x1,x2,ya,yb}};
+  const bz=zone(BOT_ZONE,'rgba(52,211,153,.16)');const tz=zone(TOP_ZONE,'rgba(255,77,94,.16)');
+  // ±15% 허용 범위
+  ctx.beginPath();let first=true;
+  for(let mf=PATH[0].m;mf<=PATH.at(-1).m;mf+=0.25){const q=proj(mf);const x=X(mf),y=Y(q*(1+BAND));first?ctx.moveTo(x,y):ctx.lineTo(x,y);first=false}
+  for(let mf=PATH.at(-1).m;mf>=PATH[0].m;mf-=0.25){const q=proj(mf);ctx.lineTo(X(mf),Y(q*(1-BAND)))}
+  ctx.closePath();ctx.fillStyle='rgba(247,169,40,.10)';ctx.fill();
+  // 천장선·바닥선
+  const lineFn=(f,from,to)=>{ctx.beginPath();const s=Math.max(from,a-2),e=Math.min(to,b+2);for(let mf=s;mf<=e;mf+=0.25){const x=X(mf),y=Y(f(mf));mf===s?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()};
+  ctx.strokeStyle='rgba(233,237,247,.85)';ctx.lineWidth=2;
+  lineFn(res,M(2017,3),M(2031,6));lineFn(sup,M(2019,6),M(2031,10));
+  // 예상 경로
+  ctx.strokeStyle='#f7a928';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.beginPath();
+  PATH.forEach((q,i)=>{const x=X(q.m),y=Y(q.p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#f7a928';for(const q of PATH){ctx.beginPath();ctx.arc(X(q.m),Y(q.p),2.6,0,7);ctx.fill()}
+  // 월봉 (한국식: 상승 빨강, 하락 파랑)
+  const cw=Math.max(1,Math.min(14,w/(b-a)*0.66));const cur=Math.floor(nowMF());
+  for(const x of C){if(x.m+1<a||x.m>b)continue;const cx=X(x.m+0.5);const upc=x.c>=x.o;const col=upc?'#ff4d5e':'#3d8bff';
+    ctx.strokeStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx,Y(x.h));ctx.lineTo(cx,Y(x.l));ctx.stroke();
+    const yo=Y(x.o),yc=Y(x.c);ctx.fillStyle=col;ctx.globalAlpha=x.m===cur?0.6:1;ctx.fillRect(cx-cw/2,Math.min(yo,yc),cw,Math.max(1,Math.abs(yc-yo)));ctx.globalAlpha=1;
+    if(x.m===cur){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(cx-cw/2-1,Math.min(yo,yc)-1,cw+2,Math.max(1,Math.abs(yc-yo))+2)}}
+  // 추적 시작선
+  const sx=X(START.mf);ctx.strokeStyle='#a78bfa';ctx.lineWidth=1.4;ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(sx,P.t);ctx.lineTo(sx,P.t+h);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#a78bfa';ctx.font='bold 11px sans-serif';const stx='추적 시작 '+START.d.slice(2).replace(/-/g,'.');const stw=ctx.measureText(stx).width;const right=sx+4+stw<P.l+w;ctx.textAlign=right?'left':'right';ctx.textBaseline='top';ctx.fillText(stx,right?sx+4:sx-4,P.t+2);
+  // 고점·저점 표시
+  const ring=(m,p,label,below)=>{const x=X(m),y=Y(p);if(x<P.l-20||x>P.l+w+20)return;ctx.strokeStyle='#ffe14d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();
+    ctx.font='bold 11.5px sans-serif';const tw=ctx.measureText(label).width+10;const by=below&&(y+31<P.t+h)?y+14:y-30;ctx.fillStyle='rgba(255,255,255,.95)';roundRect(x-tw/2,by,tw,17,5);ctx.fill();ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,by+8.5)};
+  PIV_TOP.forEach(q=>ring(q.m,q.p,q.p.toLocaleString('en-US'),false));
+  PIV_BOT.forEach(q=>ring(q.m,q.p,q.p.toLocaleString('en-US'),true));
+  const tag=(x,y,txt,bg,fg)=>{ctx.font='bold 12px sans-serif';const tw=ctx.measureText(txt).width+12;x=Math.min(Math.max(x,P.l+tw/2+2),P.l+w-tw/2-2);ctx.fillStyle=bg;roundRect(x-tw/2,y,tw,19,5);ctx.fill();ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,y+9.5)};
+  tag((bz.x1+bz.x2)/2,bz.yb+6,'Bottom 예상','#bff5dc','#05391f');
+  tag((tz.x1+tz.x2)/2,Math.max(P.t+2,tz.ya-24),'TOP 예상','#ffd9dd','#7a0010');
+  // 현재가 선
+  const p=curPrice();
+  if(p){const y=Y(p);ctx.strokeStyle='rgba(247,169,40,.7)';ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(P.l,y);ctx.lineTo(P.l+w,y);ctx.stroke();ctx.setLineDash([]);
+    const nx=X(nowMF());ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(nx,y,4.5,0,7);ctx.fill();ctx.strokeStyle='#f7a928';ctx.lineWidth=2;ctx.stroke()}
+  // 선택 시점
+  if(SEL!=null&&SEL>=a&&SEL<=b){const x=X(SEL);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,P.t);ctx.lineTo(x,P.t+h);ctx.stroke();ctx.setLineDash([]);
+    for(const [v,c] of [[res(SEL),'#e9edf7'],[sup(SEL),'#e9edf7'],[proj(SEL),'#f7a928']]){if(v==null)continue;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,Y(v),4,0,7);ctx.stroke()}}
+  ctx.restore();
+  // 오른쪽 현재가 꼬리표
+  if(p){const y=Math.min(Math.max(Y(p),P.t+8),P.t+h-8);ctx.fillStyle='#f7a928';roundRect(P.l+w+2,y-9,P.r-3,18,4);ctx.fill();ctx.fillStyle='#1a1200';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(fmtK(p),P.l+w+2+(P.r-3)/2,y)}
+  // 선택 정보 상자
+  if(SEL!=null&&SEL>=a&&SEL<=b){const m=Math.floor(SEL);const cd=C.find(x=>x.m===m);
+    const lines=[`${Math.floor(m/12)}년 ${m%12+1}월`];
+    if(cd)lines.push(`시가 ${fmt(cd.o)}  종가 ${fmt(cd.c)}`,`고가 ${fmt(cd.h)}  저가 ${fmt(cd.l)}`);
+    const pr=proj(SEL);if(pr)lines.push(`예상 경로 ${fmt(pr)}`+(cd&&m<=Math.floor(nowMF())?`  (차이 ${pct(cd.c/pr-1,0)})`:''));
+    lines.push(`천장선 ${fmt(res(SEL))}`,`바닥선 ${fmt(Math.max(0,sup(SEL)))}`);
+    ctx.font='12px sans-serif';const bw=Math.max(...lines.map(s=>ctx.measureText(s).width))+16,bh=lines.length*17+10;
+    let bx=X(SEL)+10;if(bx+bw>W-4)bx=X(SEL)-bw-10;const by=P.t+22;
+    ctx.fillStyle='rgba(11,16,32,.93)';ctx.strokeStyle='#3a4a80';roundRect(bx,by,bw,bh,8);ctx.fill();ctx.stroke();
+    ctx.textAlign='left';ctx.textBaseline='top';lines.forEach((s,i)=>{ctx.fillStyle=i?'#dfe5f5':'#ffe14d';ctx.font=(i?'':'bold ')+'12px sans-serif';ctx.fillText(s,bx+8,by+6+i*17)})}
+  chartGeom={P,w,a,b};
+}
+let chartGeom=null;
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+
+/* 터치: 확대·이동·선택 */
+const ptrs=new Map();let pan=null,pinch=null,lastTap=0;
+const mfAt=clientX=>{const r=cv.getBoundingClientRect();const{P,w,a,b}=chartGeom;return a+(clientX-r.left-P.l)/w*(b-a)};
+function clampView(a,b){let span=Math.min(Math.max(b-a,10),220);const mn=M(2016,1),mx=M(2032,6);if(a<mn){a=mn}if(a+span>mx){a=mx-span}return{a,b:a+span}}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1)pan={x:e.clientX,a:VIEW.a,b:VIEW.b,moved:false};
+  if(ptrs.size===2){const[p1,p2]=[...ptrs.values()];pinch={d:Math.abs(p1.x-p2.x)||1,a:VIEW.a,b:VIEW.b,cm:mfAt((p1.x+p2.x)/2),cx:(p1.x+p2.x)/2};pan=null}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const[p1,p2]=[...ptrs.values()];const d=Math.abs(p1.x-p2.x)||1;const span=(pinch.b-pinch.a)*pinch.d/d;const r=cv.getBoundingClientRect();const{P,w}=chartGeom;const frac=(pinch.cx-r.left-P.l)/w;VIEW=clampView(pinch.cm-frac*span,pinch.cm-frac*span+span);draw()}
+  else if(pan){const dx=e.clientX-pan.x;if(Math.abs(dx)>6)pan.moved=true;if(pan.moved){const{w}=chartGeom;const sh=-dx/w*(pan.b-pan.a);VIEW=clampView(pan.a+sh,pan.b+sh);draw()}}});
+const up=e=>{ptrs.delete(e.pointerId);
+  if(pan&&!pan.moved&&!pinch){const t=Date.now();if(t-lastTap<320){resetView();SEL=null}else{SEL=mfAt(e.clientX)}lastTap=t;draw()}
+  if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;pan=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();const cm=mfAt(e.clientX);const k=e.deltaY>0?1.15:0.87;const a=cm-(cm-VIEW.a)*k,b=cm+(VIEW.b-cm)*k;VIEW=clampView(a,b);draw()},{passive:false});
+let RANGE='all';
+function resetView(){VIEW={...DEF[RANGE]}}
+document.querySelectorAll('.tools button[data-r]').forEach(bt=>bt.onclick=()=>{document.querySelectorAll('.tools button[data-r]').forEach(x=>x.classList.remove('on'));bt.classList.add('on');RANGE=bt.dataset.r;resetView();SEL=null;draw()});
+$('logbtn').onclick=()=>{LOGSCALE=!LOGSCALE;$('logbtn').classList.toggle('on',LOGSCALE);draw()};
+
+/* ===== 판정·숫자 ===== */
+function lastClosed(){const cur=Math.floor(nowMF());for(let i=C.length-1;i>=0;i--)if(C[i].m<cur)return C[i];return null}
+function verdict(){
+  const p=curPrice();if(!p)return null;const mf=nowMF();const pr=proj(mf);const s=sup(mf),r=res(mf);
+  const lc=lastClosed();const brokeMonthly=lc&&lc.c<sup(lc.m+0.5);
+  if(brokeMonthly)return{cls:'v-danger',ic:'⚠️',t:'바닥선 아래로 월봉 마감',s:`${ymLabel(lc.m)} 월봉 종가 ${fmt(lc.c)}가 바닥선 ${fmt(sup(lc.m+0.5))} 아래입니다. 이 그래프 시나리오가 깨지는 신호입니다.`};
+  if(p<s)return{cls:'v-danger',ic:'⚠️',t:'바닥선 아래로 내려옴 (월말 확인 필요)',s:`지금 가격이 바닥선 ${fmt(s)}보다 낮습니다. 이달 말 종가가 이 아래면 시나리오 이탈입니다.`};
+  if(p>r)return{cls:'v-strong',ic:'🚀',t:'천장선 위로 돌파',s:`천장선 ${fmt(r)}을 넘었습니다. 그래프가 예상한 것보다 훨씬 강합니다.`};
+  if(pr==null)return{cls:'v-ok',ic:'🧭',t:'예상 경로 시작 전',s:'예상 경로는 2026년 11월부터 그려져 있습니다.'};
+  const d=p/pr-1;
+  if(Math.abs(d)<=BAND)return{cls:'v-ok',ic:'✅',t:'그래프의 예상 경로대로 진행 중',s:`예상값 ${fmt(pr)}과의 차이 ${pct(d)} (허용 범위 ±15% 안)`};
+  if(d>0)return{cls:'v-strong',ic:'🔺',t:'예상 경로보다 강함',s:`예상값 ${fmt(pr)}보다 ${pct(d)} 높습니다. 바닥이 그래프보다 얕게 끝날 수도 있습니다.`};
+  return{cls:'v-weak',ic:'🔻',t:'예상 경로보다 약함',s:`예상값 ${fmt(pr)}보다 ${pct(d)} 낮습니다. 하락이 그래프보다 빠르게 진행 중입니다.`};
+}
+function render(){
+  const p=curPrice();
+  if(p){$('px').textContent=fmt(p);
+    if(TICK){$('chg').textContent=(TICK.chg>=0?'▲ ':'▼ ')+pct(TICK.chg,2)+' (24시간)';$('chg').className='chg '+(TICK.chg>=0?'up':'dn')}
+    $('upd').textContent='갱신 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
+  const v=verdict();$('verdict').innerHTML=v?`<div class="verdict ${v.cls}"><span class="ic">${v.ic}</span><div>${v.t}<small>${v.s}</small></div></div>`:'';
+  draw();renderStats();renderClock();renderMilestones();renderInterp();renderLog();
+}
+function renderStats(){
+  const p=curPrice();if(!p){$('stats').innerHTML='';return}const mf=nowMF();const pr=proj(mf),s=sup(mf),r=res(mf);
+  const since=C.filter(x=>x.m>=M(2025,10));const lowSince=since.length?Math.min(...since.map(x=>x.l)):null;
+  const st=(k,v,cls,sub)=>`<div class="stat"><div class="k">${k}</div><div class="v ${cls||''}">${v}</div><div class="s">${sub||''}</div></div>`;
+  $('stats').innerHTML=[
+    st('예상 경로와 차이',pr?pct(p/pr-1):'-',pr?(p>=pr?'up':'dn'):'',pr?`이달 예상값 ${fmt(pr)}`:''),
+    st('바닥선까지',pct(s/p-1),'dn',`바닥선 ${fmt(s)} (지금 위치)`),
+    st('천장선까지',pct(r/p-1),'up',`천장선 ${fmt(r)}`),
+    st('고점 대비 하락폭',pct(p/ATH-1),p>=ATH?'up':'dn','고점 126,296 (2025.10)'),
+    st('바닥 예상 구간까지',pct(BOT_ZONE.hi/p-1),'dn','2027.5~10월, 2.8만~3.6만'),
+    st('고점 이후 최저가',lowSince?fmt(lowSince):'-','',lowSince?`고점 대비 ${pct(lowSince/ATH-1)}`:''),
+  ].join('');
+}
+function renderClock(){
+  const mf=nowMF();const A=ATH_M,B=BOT_M,T=TOP_M;const frac=Math.min(1,Math.max(0,(mf-A)/(T-A)));const bf=(B-A)/(T-A);
+  $('clock').innerHTML=`<div class="bar" style="background:linear-gradient(90deg,#3d8bff 0%,#3d8bff ${bf*100}%,#ff4d5e ${bf*100}%,#ff4d5e 100%)"></div><div class="fill" style="width:${frac*100}%"></div><div class="dot" style="left:${frac*100}%"></div>
+  <div class="lab top" style="left:3%">고점 2025.10</div><div class="lab top" style="left:${bf*100}%">바닥 예상 2027.07</div><div class="lab top" style="left:94%">고점 예상 2030.10</div>
+  <div class="lab" style="left:${Math.min(88,Math.max(10,frac*100))}%;color:#f7a928;font-weight:700">지금</div>`;
+  const toB=Math.round(B-mf),toT=Math.round(T-mf),fromA=Math.round(mf-A);
+  $('clocktxt').innerHTML=`고점에서 <b>${fromA}개월</b> 지남 · ${toB>0?`그래프의 바닥 시점까지 <b>약 ${toB}개월</b>`:`그래프의 바닥 시점에서 ${-toB}개월 지남`} · 다음 고점 예상까지 <b>약 ${toT}개월</b><br><span style="font-size:12px">참고: 지난 두 사이클은 고점→바닥이 약 12개월(2017.12→2018.12, 2021.11→2022.11)이었고, 이 그래프는 약 21개월을 가정합니다.</span>`;
+}
+function windowStat(a,b){const xs=C.filter(x=>x.m>=a&&x.m<b);if(!xs.length)return null;return{lo:Math.min(...xs.map(x=>x.l)),hi:Math.max(...xs.map(x=>x.h))}}
+function renderMilestones(){
+  const cur=nowMF();const lc=lastClosed();const L=[];
+  // 1 고점
+  const w1=windowStat(M(2025,9),M(2025,12));
+  L.push({b:w1?['b-ok','확인']:['b-wait','데이터 대기'],t:'① 2025년 10월 고점 약 12.6만 달러',d:w1?`실제 그 무렵 최고가 ${fmt(w1.hi)} (그래프 표기 126,296)`:''});
+  // 2 바닥선 유지
+  if(lc){const ok=lc.c>=sup(lc.m+0.5);L.push({b:ok?['b-ok','유지 중']:['b-no','이탈'],t:'② 바닥선(지지선) 위에서 월봉 마감',d:`${ymLabel(lc.m)} 종가 ${fmt(lc.c)} / 바닥선 ${fmt(sup(lc.m+0.5))}`})}
+  // 3 바닥 구간
+  const z=BOT_ZONE,ws=windowStat(z.a,z.b);let b3,d3;
+  if(cur<z.a){const lowNow=windowStat(M(2025,10),M(2032,1));b3=['b-wait','대기'];d3=`2027년 5월부터 확인합니다. 지금까지 고점 이후 최저 ${lowNow?fmt(lowNow.lo):'-'}`;if(lowNow&&lowNow.lo<=z.hi){b3=['b-now','일찍 도달'];d3=`예상보다 일찍 ${fmt(lowNow.lo)}까지 내려왔습니다.`}}
+  else{const done=cur>=z.b;if(!ws){b3=['b-wait','데이터 대기'];d3=''}else if(ws.lo<z.lo*0.9){b3=['b-no','더 깊게 하락'];d3=`구간 최저 ${fmt(ws.lo)} — 예상 바닥보다 낮습니다.`}else if(ws.lo<=z.hi*1.1){b3=['b-ok','적중'];d3=`구간 최저 ${fmt(ws.lo)}`}else{b3=[done?'b-no':'b-now',done?'빗나감(바닥 높음)':'진행 중'];d3=`구간 최저 ${fmt(ws.lo)} — 아직 2.8만~3.6만 달러에 못 미침`}}
+  L.push({b:b3,t:'③ 2027년 중반 바닥 2.8만~3.6만 달러',d:d3});
+  // 4 회복
+  const r4=C.find(x=>x.m===M(2028,12));
+  L.push({b:cur<M(2028,12)?['b-wait','대기']:!r4?['b-wait','데이터 대기']:Math.abs(r4.c/90000-1)<=0.25?['b-ok','적중']:['b-no','빗나감'],t:'④ 2028년 말 9만 달러 부근 회복',d:r4&&cur>=M(2028,12)?`2028.12 종가 ${fmt(r4.c)}`:'2028년 12월 종가로 확인 (±25%)'});
+  // 5 최종 고점
+  const t=TOP_ZONE,wt=windowStat(t.a,t.b);
+  L.push({b:cur<t.a?['b-wait','대기']:!wt?['b-wait','데이터 대기']:wt.hi>=t.lo*0.9?['b-ok','적중']:[cur>=t.b?'b-no':'b-now',cur>=t.b?'빗나감':'진행 중'],t:'⑤ 2030년 하반기 고점 18.5만~20만 달러',d:wt?`구간 최고 ${fmt(wt.hi)}`:'2030년 8월부터 확인합니다.'});
+  $('milestones').innerHTML=L.map(x=>`<div class="ms"><span class="b ${x.b[0]}">${x.b[1]}</span><div><div class="t">${x.t}</div><div class="d">${x.d||''}</div></div></div>`).join('');
+}
+function renderInterp(){
+  const p=curPrice();if(!p){$('interp').innerHTML='<p>가격을 불러오면 해석이 나옵니다.</p>';return}
+  const mf=nowMF(),pr=proj(mf),s=sup(mf),r=res(mf);const out=[];
+  out.push(`<p>지금 비트코인은 <b>${fmt(p)}</b>로, 2025년 10월 고점(126,296달러)보다 <b>${pct(p/ATH-1)}</b> 위치에 있습니다.</p>`);
+  if(pr){const d=p/pr-1;out.push(`<p>원본 그래프의 예상 경로로는 지금 <b>${fmt(pr)}</b> 근처여야 합니다. 실제와의 차이는 <b class="${d>=0?'up':'dn'}">${pct(d)}</b>${Math.abs(d)<=BAND?' — 그래프대로 가고 있습니다.':d>0?' — 그래프보다 강하게 버티고 있습니다. 이런 흐름이 이어지면 "3만 달러대 바닥"은 오지 않을 가능성도 생깁니다.':' — 그래프보다 빨리 떨어지고 있습니다. 바닥 시점이 앞당겨지거나 더 낮아질 수 있습니다.'}</p>`)}
+  out.push(`<p>바닥선(지지선)은 지금 <b>${fmt(s)}</b>입니다. 현재가에서 ${pct(s/p-1)} 아래에 있어, ${p<s?'<b class="dn">이미 선 아래</b>입니다. 월말 종가를 꼭 확인하세요.':(p/s-1<0.15?'<b>거의 붙어 있습니다.</b> 이 선을 지키는지가 핵심입니다.':'아직 여유가 있습니다.')}</p>`);
+  // 최근 30일 기록 추세
+  const rec=LOG.filter(x=>x.dev!=null).slice(-30);
+  if(rec.length>=3){const a=rec[0].dev,b=rec.at(-1).dev;out.push(`<p>최근 ${rec.length}번의 기록에서 예상 경로와의 차이는 ${pct(a)} → ${pct(b)}로 ${b>a+0.02?'<b class="up">벌어지는(강해지는)</b>':b<a-0.02?'<b class="dn">줄어드는(약해지는)</b>':'비슷한'} 흐름입니다.</p>`)}
+  else out.push(`<p class="muted">앱을 여는 날마다 기록이 쌓이면, 그래프와의 차이가 커지는지 줄어드는지도 알려 드립니다.</p>`);
+  $('interp').innerHTML=out.join('');
+}
+function renderLog(){
+  const rows=LOG.slice().reverse();
+  $('logt').innerHTML='<tr><th>날짜</th><th>가격</th><th>예상 경로</th><th>차이</th><th>바닥선</th></tr>'+rows.map(x=>`<tr><td>${x.d.slice(2).replace(/-/g,'.')}</td><td>${fmt(x.p)}</td><td>${fmt(x.proj)}</td><td class="${x.dev>=0?'up':'dn'}">${x.dev==null?'-':pct(x.dev)}</td><td>${fmt(x.sup)}</td></tr>`).join('');
+  // 괴리율 미니 차트
+  const c=$('dv'),g=c.getContext('2d');const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;g.setTransform(d,0,0,d,0,0);
+  const W=r.width,H=r.height,P={l:40,r:10,t:10,b:20};g.fillStyle='#0e1428';g.fillRect(0,0,W,H);
+  const pts=LOG.filter(x=>x.dev!=null);
+  if(pts.length<1){g.fillStyle='#93a0c4';g.font='13px sans-serif';g.textAlign='center';g.fillText('기록이 쌓이면 그래프가 나타납니다',W/2,H/2);return}
+  const t0=Date.parse(pts[0].d),t1=Math.max(Date.parse(pts.at(-1).d),t0+86400e3*7);
+  let mx=Math.max(0.3,...pts.map(x=>Math.abs(x.dev)))*1.1;
+  const X=t=>P.l+(t-t0)/(t1-t0)*(W-P.l-P.r),Y=v=>P.t+(1-(v+mx)/(2*mx))*(H-P.t-P.b);
+  g.fillStyle='rgba(247,169,40,.12)';g.fillRect(P.l,Y(BAND),W-P.l-P.r,Y(-BAND)-Y(BAND));
+  g.font='11px sans-serif';g.fillStyle='#7d89ad';g.textAlign='right';g.textBaseline='middle';
+  for(const v of[mx*0.9,BAND,0,-BAND,-mx*0.9]){g.fillText((v>0?'+':'')+Math.round(v*100)+'%',P.l-4,Y(v))}
+  g.strokeStyle='rgba(255,255,255,.3)';g.beginPath();g.moveTo(P.l,Y(0));g.lineTo(W-P.r,Y(0));g.stroke();
+  g.lineWidth=2;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];g.strokeStyle=b.dev>=0?'#ff4d5e':'#3d8bff';g.beginPath();g.moveTo(X(Date.parse(a.d)),Y(a.dev));g.lineTo(X(Date.parse(b.d)),Y(b.dev));g.stroke()}
+  for(const x of pts){g.fillStyle=x.dev>=0?'#ff4d5e':'#3d8bff';g.beginPath();g.arc(X(Date.parse(x.d)),Y(x.dev),2.8,0,7);g.fill()}
+  g.fillStyle='#7d89ad';g.textAlign='left';g.textBaseline='top';g.fillText(pts[0].d.slice(2).replace(/-/g,'.'),P.l,H-16);g.textAlign='right';g.fillText(pts.at(-1).d.slice(2).replace(/-/g,'.'),W-P.r,H-16);
+}
+
+/* 백업 */
+$('exp').onclick=()=>{const blob=new Blob([JSON.stringify({start:START,log:LOG,candles:LS.get('bct_candles',[])},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`btc_cycle_backup_${todayKey()}.json`;a.click()};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(Array.isArray(j.log)){const map=new Map(LOG.map(x=>[x.d,x]));j.log.forEach(x=>map.set(x.d,x));LOG=[...map.values()].sort((a,b)=>a.d<b.d?-1:1);LS.set('bct_log',LOG)}
+  if(j.start&&j.start.d<START.d){START=j.start;LS.set('bct_start',START)}
+  if(Array.isArray(j.candles)){mergeCandles(j.candles)}render();alert('기록을 가져왔습니다: '+LOG.length+'일')}catch(err){alert('파일을 읽지 못했습니다')}};
+$('refresh').onclick=()=>boot(true);
+
+/* 시작 */
+async function boot(){
+  $('status').textContent='가격 불러오는 중…';
+  mergeCandles(null);applyTick();render();
+  const [cd,tk]=await Promise.all([loadCandles(),loadTicker()]);
+  if(cd)mergeCandles(cd.c);if(tk)TICK=tk;applyTick();
+  if(cd||tk){writeLog();$('status').textContent=`출처: ${cd?cd.src:'저장된 기록'} · 월봉 ${C.length}개 · 기록 ${LOG.length}일`}
+  else $('status').textContent=C.length>20?'인터넷 연결이 안 되어 저장된 기록으로 보여 드립니다':'가격을 불러오지 못했습니다. 잠시 후 "지금 새로고침"을 눌러 주세요';
+  render();
+}
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,120)});
+setInterval(async()=>{if(document.hidden)return;const tk=await loadTicker();if(tk){TICK=tk;applyTick();writeLog();render()}},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)boot()});
+boot();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
