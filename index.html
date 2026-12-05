@@ -71,6 +71,16 @@ details img{width:100%;border-radius:10px;margin-top:10px}
 .note b{color:var(--tx)}
 .interp{font-size:15px;line-height:1.7}
 .interp p{margin:0 0 8px}
+.tools .sm{padding:7px 10px}
+.score{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.score .num{font-size:34px;font-weight:800;white-space:nowrap;flex:0 0 auto}
+.chk{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.chk:first-of-type{border-top:0}
+.chk .o{flex:0 0 22px;text-align:center}
+.lad{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.lad.now{background:rgba(247,169,40,.15);border-radius:8px;font-weight:800;border-bottom:0}
+.lad .n{color:var(--tx)}.lad .r{text-align:right;white-space:nowrap}
+canvas#cyc{width:100%;height:220px;display:block}
 #status{font-size:12px;color:var(--sub);text-align:right;margin:-4px 4px 8px}
 </style>
 </head>
@@ -96,6 +106,13 @@ details img{width:100%;border-radius:10px;margin-top:10px}
     <button data-r="ahead">앞으로</button>
     <button id="logbtn">로그 눈금</button>
     <button id="origbtn" class="on">원본 선</button>
+    <button id="wmabtn" class="on">200주선</button>
+  </div>
+  <div class="tools">
+    <span class="muted" style="align-self:center">가격 간격</span>
+    <button class="sm" id="yin">↕ 넓게</button>
+    <button class="sm" id="yout">↕ 좁게</button>
+    <button class="sm" id="yauto">자동</button>
   </div>
   <canvas id="cv"></canvas>
   <div class="legend">
@@ -104,15 +121,36 @@ details img{width:100%;border-radius:10px;margin-top:10px}
     <span><i style="border-color:#f7a928;border-top-style:dashed"></i>새 예상 경로</span>
     <span><i style="border-color:rgba(247,169,40,.3);border-top-width:8px"></i>허용 ±15%</span>
     <span><i style="border-color:rgba(233,237,247,.4);border-top-style:dashed"></i>원본 선·원본 경로(흐림)</span>
+    <span><i style="border-color:#a3e635"></i>200주 이동평균</span>
     <span><i style="border-color:#94a3b8;border-top-style:dotted"></i>추적 시작</span>
   </div>
-  <div class="muted" style="margin:6px 6px 0">두 손가락으로 벌리면 확대, 한 손가락으로 끌면 이동, 누르면 그 시점 값을 보여줍니다. 두 번 누르면 원래대로. "원본 선" 버튼으로 원본 그래프의 선을 켜고 끌 수 있습니다.</div>
+  <div class="muted" style="margin:6px 6px 0">• 누르면 그 시점과 가격이 십자선으로 표시되고, 오른쪽에 선택한 가격이 나옵니다.<br>• 두 손가락을 <b>옆으로</b> 벌리면 기간 확대, <b>위아래로</b> 벌리면 가격 간격 확대입니다.<br>• 오른쪽 가격 숫자 부분을 위아래로 끌어도 가격 간격이 바뀝니다. 한 손가락으로 끌면 이동, 두 번 누르면 원래대로 돌아옵니다.</div>
 </div>
 <div id="status"></div>
 
 <div class="card">
   <h2>📍 지금 위치</h2>
   <div class="grid" id="stats"></div>
+</div>
+
+<div class="card">
+  <h2>📊 바닥 신호 점검 (투자 참고)</h2>
+  <div id="score"></div>
+  <div class="grid" id="ind" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+  <h2>🪜 가격대 지도</h2>
+  <div class="muted" style="margin-bottom:6px">지금 가격 위아래에 있는 중요한 선과 가격입니다. 위쪽은 오를 때 막힐 수 있는 곳(저항 후보), 아래쪽은 내릴 때 받쳐 줄 수 있는 곳(지지 후보)입니다. 분할 매수 계획을 세울 때 참고하세요.</div>
+  <div id="ladder"></div>
+</div>
+
+<div class="card">
+  <h2>🔁 이전 사이클과 비교</h2>
+  <div class="muted" style="margin-bottom:6px">각 사이클 최고점을 100%로 놓고, 고점 이후 몇 달째에 얼마까지 내려갔는지 겹쳐 본 그래프입니다(월말 종가 기준).</div>
+  <canvas id="cyc"></canvas>
+  <div class="legend" style="margin-top:6px"><span><i style="border-color:#94a3b8"></i>2017.12 고점 사이클</span><span><i style="border-color:#a78bfa"></i>2021.11 고점 사이클</span><span><i style="border-color:#f7a928;border-top-width:3px"></i>이번(2025.10) 사이클</span></div>
+  <div class="interp" id="cyctxt" style="margin-top:8px"></div>
 </div>
 
 <div class="card">
@@ -158,6 +196,10 @@ details img{width:100%;border-radius:10px;margin-top:10px}
   <p><b>새 바닥선(지지선, 아래에서 받치는 선)</b>: 실제 사이클 최저점인 2018년 12월(약 3,156달러)과 2022년 11월(약 15,476달러)을 잇는 직선입니다. 원본 그림은 코로나 급락(2020년 3월)을 썼습니다. 새 선은 2027년 7월에 약 3만 달러로, 원본 그림의 "Bottom" 표시와 잘 맞습니다. 월봉(한 달을 막대 하나로 그린 것) 종가가 이 선 아래로 닫히면 시나리오가 깨지는 신호입니다.</p>
   <p><b>하락 추세선(파란 선)</b>: 2025년 10월 고점에서 출발해, 그 뒤 반등 고점 가운데 가장 높은 지점에 닿는 내려가는 선입니다. 지금 하락장의 "천장"입니다. 월봉 종가가 이 선 위로 닫히면 하락장이 끝나 간다는 신호로 봅니다. 새 반등 고점이 생기면 자동으로 다시 그어집니다.</p>
   <p><b>새 예상 경로(금색 점선)</b>: 원본 그래프의 흰 막대(미래 예측)를 오늘 가격에 맞춰 같은 비율로 옮긴 것입니다. "오늘 가격으로 경로 다시 맞추기" 버튼으로 언제든 다시 맞출 수 있습니다. 흐린 금색 점선은 원본 경로 그대로입니다.</p>
+  <p><b>200주 이동평균(200주선, 연두색 선)</b>: 최근 약 4년 동안 주간 종가의 평균입니다. 지난 하락장들의 바닥은 대부분 이 선 근처나 조금 아래에서 만들어졌습니다.</p>
+  <p><b>메이어 배수</b>: 지금 가격 ÷ 200일 이동평균입니다. 0.8 아래면 역사적으로 "많이 싸진" 구간, 2.4 위면 과열로 봅니다.</p>
+  <p><b>월봉 RSI(상대강도지수, 0~100)</b>: 최근 14개월 동안 오른 힘과 내린 힘을 비교한 값입니다. 30~35 아래면 지나치게 팔린 상태(과매도)로, 지난 바닥들에서 나타났습니다.</p>
+  <p><b>반감기</b>: 약 4년마다 새로 캐지는 비트코인 양이 절반으로 줄어드는 때입니다. 지난 두 번 모두 반감기 약 17개월 전에 바닥, 약 18개월 뒤에 고점이 왔습니다.</p>
   <p><b>괴리율(차이 비율)</b>: 실제 가격이 예상 경로보다 몇 % 높거나 낮은지입니다. ±15% 안이면 "경로대로"로 봅니다.</p>
   <p>⚠ 이 그래프는 소셜미디어의 예측 그림일 뿐 확정된 미래가 아닙니다. 과거 고점·저점 몇 개를 직선으로 이은 것이라, 다음 사이클이 같은 모양으로 반복된다는 보장은 없습니다. 이 앱은 "맞는지 틀리는지"를 확인하는 도구로 써 주세요.</p>
   <p class="muted">가격 출처: 바이낸스(실패 시 CryptoCompare). 고점·저점은 받아 온 월봉에서 자동으로 찾습니다. 2016.7~2017.7 막대는 근사치입니다. 기록은 이 기기·이 브라우저에만 저장되니 가끔 백업해 두세요.</p>
@@ -208,6 +250,9 @@ if(!START){START={d:todayKey(),mf:nowMF()};LS.set('bct_start',START)}
 // 경로 재출발점: 기본값 = 2026.12.05 07:27(한국시간) 48,079.5달러 (사용자 첨부 화면)
 const ANCHOR_DEFAULT={d:'2026-12-05',mf:mfOf(new Date(Date.UTC(2026,11,4,22,27))),p:48079.5};
 let ANCHOR=LS.get('bct_anchor',ANCHOR_DEFAULT);
+let WK=LS.get('bct_w',[]);   // 주봉 종가 [{t,c}]
+let DY=LS.get('bct_d',[]);   // 일봉 종가 [{t,c}]
+const IND={};
 
 async function getJSON(u,ms=12000){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);try{const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 function fromBinance(rows){return rows.map(r=>{const d=new Date(r[0]);return{m:d.getUTCFullYear()*12+d.getUTCMonth(),o:+r[1],h:+r[2],l:+r[3],c:+r[4]}})}
@@ -238,7 +283,22 @@ function applyTick(){
   if(!TICK||!C.length)return;const cur=Math.floor(nowMF());let last=C[C.length-1];
   if(last.m<cur){last={m:cur,o:last.c,h:TICK.p,l:TICK.p,c:TICK.p};C.push(last)}
   if(last.m===cur){last.c=TICK.p;last.h=Math.max(last.h,TICK.p);last.l=Math.min(last.l,TICK.p)}
+  tickWD();
 }
+async function loadWD(){
+  const hosts=['https://api.binance.com','https://data-api.binance.vision'];
+  for(const h of hosts){try{const [w,d]=await Promise.all([getJSON(`${h}/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=1000`),getJSON(`${h}/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=400`)]);
+    if(Array.isArray(w)&&w.length>210&&Array.isArray(d)&&d.length>200)return{w:w.map(r=>({t:r[0],c:+r[4]})),d:d.map(r=>({t:r[0],c:+r[4]}))}}catch(e){}}
+  try{const j=await getJSON('https://min-api.cryptocompare.com/data/v2/histoday?fsym=BTC&tsym=USD&allData=true',20000);const days=j.Data.Data.filter(x=>x.close>0).map(x=>({t:x.time*1000,c:x.close}));
+    const w=[];for(const x of days){const dow=(new Date(x.t).getUTCDay()+6)%7;const wk=x.t-dow*864e5;if(w.length&&w.at(-1).t===wk)w.at(-1).c=x.c;else w.push({t:wk,c:x.c})}
+    return{w,d:days.slice(-400)}}catch(e){}
+  return null;
+}
+function mergeWD(r){if(!r)return;const mw=new Map(WK.map(x=>[x.t,x]));r.w.forEach(x=>mw.set(x.t,x));WK=[...mw.values()].sort((a,b)=>a.t-b.t);
+  const md=new Map(DY.map(x=>[x.t,x]));r.d.forEach(x=>md.set(x.t,x));DY=[...md.values()].sort((a,b)=>a.t-b.t).slice(-400);LS.set('bct_w',WK);LS.set('bct_d',DY)}
+function tickWD(){if(!TICK)return;const now=Date.now();
+  const lw=WK.at(-1);if(lw&&now-lw.t<7*864e5)lw.c=TICK.p;
+  const ld=DY.at(-1);if(ld&&now-ld.t<864e5)ld.c=TICK.p;}
 const curPrice=()=>TICK?TICK.p:(C.length?C[C.length-1].c:null);
 
 /* ===== 새 추세선 (실제 월봉에서 자동 계산) ===== */
@@ -264,6 +324,22 @@ const nsup=mf=>L.b2.p+(mf-L.b2.m)*L.ss;
 const down=mf=>L.t2.p+(mf-L.t2.m)*L.ds;
 const ATHp=()=>L.t2.p;
 
+/* ===== 투자 참고 지표 ===== */
+function maSeries(arr,n){const out=[];let sum=0;for(let i=0;i<arr.length;i++){sum+=arr[i].c;if(i>=n)sum-=arr[i-n].c;if(i>=n-1)out.push({t:arr[i].t,v:sum/n})}return out}
+function rsi(cl,n=14){if(cl.length<n+1)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=cl[i]-cl[i-1];if(d>0)g+=d;else l-=d}g/=n;l/=n;for(let i=n+1;i<cl.length;i++){const d=cl[i]-cl[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
+const HALVINGS=[{d:'2016.07',m:M(2016,7)},{d:'2020.05',m:M(2020,5)},{d:'2024.04',m:M(2024,4)},{d:'2028.04 (예상)',m:M(2028,4)}];
+function computeInd(){
+  const wm=maSeries(WK,200);IND.wma=wm.map(x=>({mf:mfOf(new Date(x.t)),v:x.v}));IND.wmaNow=wm.length?wm.at(-1).v:null;
+  const dm=maSeries(DY,200);IND.dmaNow=dm.length?dm.at(-1).v:null;
+  const cl=C.map(x=>x.c);IND.rsiM=rsi(cl);
+  const rsiAt=m=>{const i=C.findIndex(x=>x.m===m);return i>0?rsi(cl.slice(0,i+1)):null};
+  IND.rsiB1=rsiAt(Math.floor(L.b1.m));IND.rsiB2=rsiAt(Math.floor(L.b2.m));
+  const c0=pivot(M(2017,10),M(2018,2),true,{m:MC(2017,12),p:19798});
+  IND.cyc=[c0,L.t1,L.t2].map(t=>{const m0=Math.floor(t.m);const pts=[];let minR=1,minK=0;
+    for(let k=0;k<=48;k++){const x=C.find(q=>q.m===m0+k);if(!x)continue;pts.push({k,r:x.c/t.p});const lr=x.l/t.p;if(k<=30&&lr<minR){minR=lr;minK=k}}
+    return{top:t,pts,maxDD:minR-1,minK}});
+  const nh=HALVINGS[3].m;IND.botEst=nh-17;IND.topEst=nh+18;
+}
 /* 새 예상 경로: 원본 경로를 재출발점 가격에 맞춰 같은 비율로 옮김 */
 function ratio(){const o=oproj(ANCHOR.mf);return o?ANCHOR.p/o:1}
 function nproj(mf){if(mf<ANCHOR.mf)return null;const o=oproj(mf);return o==null?null:o*ratio()}
@@ -278,14 +354,15 @@ function writeLog(){
 
 /* ===== 차트 ===== */
 const cv=$('cv'),ctx=cv.getContext('2d');
-let VIEW={a:M(2016,6),b:M(2031,9)};let LOGSCALE=false;let SEL=null;let SHOWORIG=true;
+let VIEW={a:M(2016,6),b:M(2031,9)};let LOGSCALE=false;let SEL=null;let SHOWORIG=true;let SHOWWMA=true;let YZ=1,YC=0;
 const DEF={all:{a:M(2016,6),b:M(2031,9)},cycle:{a:M(2024,1),b:M(2031,3)},ahead:{a:M(2025,7),b:M(2028,7)}};
 function size(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);return{W:r.width,H:r.height}}
 function niceStep(range,n){const raw=range/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return(f<1.5?1:f<3?2:f<7?5:10)*p}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 let chartGeom=null;
 function draw(){
-  const{W,H}=size();const P={l:8,r:52,t:14,b:26};const w=W-P.l-P.r,h=H-P.t-P.b;
+  const S=SEL?SEL.mf:null;
+  const{W,H}=size();const P={l:8,r:60,t:14,b:26};const w=W-P.l-P.r,h=H-P.t-P.b;
   const{a,b}=VIEW;
   let lo=Infinity,hi=-Infinity;
   for(const x of C)if(x.m+1>=a&&x.m<=b){lo=Math.min(lo,x.l);hi=Math.max(hi,x.h)}
@@ -296,6 +373,7 @@ function draw(){
   let y0,y1;
   if(LOGSCALE){y0=Math.log10(Math.max(lo*0.8,300));y1=Math.log10(hi*1.12)}
   else{y0=(b-a>100)?-hi*0.07:Math.max(-hi*0.03,lo-(hi-lo)*0.1);y1=hi+(hi-Math.max(0,y0))*0.07}
+  {const sp=y1-y0,c=(y0+y1)/2+YC*sp,ns=sp*YZ;y0=c-ns/2;y1=c+ns/2}   // 가격 간격(세로 확대)·세로 이동
   const X=mf=>P.l+(mf-a)/(b-a)*w;
   const Y=v=>{const t=LOGSCALE?Math.log10(Math.max(v,1)):v;return P.t+h-(t-y0)/(y1-y0)*h};
   ctx.fillStyle='#0e1428';ctx.fillRect(0,0,W,H);
@@ -325,6 +403,8 @@ function draw(){
   // 새 천장선·바닥선
   ctx.strokeStyle='rgba(233,237,247,.92)';ctx.lineWidth=2.2;
   lineFn(nres,M(2020,10),M(2031,6));lineFn(nsup,M(2018,6),M(2031,10));
+  // 200주 이동평균
+  if(SHOWWMA&&IND.wma&&IND.wma.length>1){ctx.strokeStyle='#a3e635';ctx.lineWidth=1.8;ctx.beginPath();let f=true;for(const q of IND.wma){if(q.mf<a-1||q.mf>b+1)continue;const x=X(q.mf),y=Y(q.v);f?ctx.moveTo(x,y):ctx.lineTo(x,y);f=false}ctx.stroke()}
   // 하락 추세선 (쐐기 끝을 조금 지날 때까지)
   ctx.strokeStyle='#38bdf8';ctx.lineWidth=2.4;lineFn(down,L.t2.m,Math.min(L.apex.m+3,M(2029,1)));
   // 새 예상 경로
@@ -362,44 +442,62 @@ function draw(){
   if(p){const y=Y(p);ctx.strokeStyle='rgba(247,169,40,.7)';ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(P.l,y);ctx.lineTo(P.l+w,y);ctx.stroke();ctx.setLineDash([]);
     const nx=X(nowMF());ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(nx,y,4.5,0,7);ctx.fill();ctx.strokeStyle='#f7a928';ctx.lineWidth=2;ctx.stroke()}
   // 선택 시점
-  if(SEL!=null&&SEL>=a&&SEL<=b){const x=X(SEL);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,P.t);ctx.lineTo(x,P.t+h);ctx.stroke();ctx.setLineDash([]);
-    const dv=SEL>=L.t2.m&&SEL<=L.apex.m+6?down(SEL):null;
-    for(const [v,c] of [[nres(SEL),'#e9edf7'],[nsup(SEL),'#e9edf7'],[nproj(SEL),'#f7a928'],[dv,'#38bdf8']]){if(v==null)continue;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,Y(v),4,0,7);ctx.stroke()}}
+  if(S!=null&&S>=a&&S<=b){const x=X(S);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,P.t);ctx.lineTo(x,P.t+h);ctx.stroke();
+    const hy=Y(SEL.v);ctx.beginPath();ctx.moveTo(P.l,hy);ctx.lineTo(P.l+w,hy);ctx.stroke();ctx.setLineDash([]);
+    const dv=S>=L.t2.m&&S<=L.apex.m+6?down(S):null;
+    for(const [v,c] of [[nres(S),'#e9edf7'],[nsup(S),'#e9edf7'],[nproj(S),'#f7a928'],[dv,'#38bdf8']]){if(v==null)continue;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,Y(v),4,0,7);ctx.stroke()}}
   ctx.restore();
-  if(p){const y=Math.min(Math.max(Y(p),P.t+8),P.t+h-8);ctx.fillStyle='#f7a928';roundRect(P.l+w+2,y-9,P.r-3,18,4);ctx.fill();ctx.fillStyle='#1a1200';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(fmtK(p),P.l+w+2+(P.r-3)/2,y)}
+  const tagR=(v,bg,fg)=>{const y=Math.min(Math.max(Y(v),P.t+8),P.t+h-8);ctx.fillStyle=bg;roundRect(P.l+w+2,y-9,P.r-3,18,4);ctx.fill();ctx.fillStyle=fg;ctx.font='bold 10.5px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(v).toLocaleString('en-US'),P.l+w+2+(P.r-3)/2,y)};
+  if(p)tagR(p,'#f7a928','#1a1200');
+  if(S!=null&&S>=a&&S<=b&&SEL.v>0)tagR(SEL.v,'#ffffff','#0b1020');
   // 선택 정보 상자
-  if(SEL!=null&&SEL>=a&&SEL<=b){const m=Math.floor(SEL);const cd=C.find(x=>x.m===m);const past=m<=Math.floor(nowMF());
+  if(S!=null&&S>=a&&S<=b){const m=Math.floor(S);const cd=C.find(x=>x.m===m);const past=m<=Math.floor(nowMF());
     const lines=[`${Math.floor(m/12)}년 ${m%12+1}월`];
+    if(SEL.v>0)lines.push(`선택 가격 ${fmt(SEL.v)}`+(p?`  (현재가 대비 ${pct(SEL.v/p-1)})`:''));
     if(cd)lines.push(`시가 ${fmt(cd.o)}  종가 ${fmt(cd.c)}`,`고가 ${fmt(cd.h)}  저가 ${fmt(cd.l)}`);
-    const n=nproj(SEL),o=oproj(SEL);
+    const n=nproj(S),o=oproj(S);
     if(n)lines.push(`새 예상 경로 ${fmt(n)}`+(cd&&past?`  (${pct(cd.c/n-1,0)})`:''));
     if(o)lines.push(`원본 경로 ${fmt(o)}`+(cd&&past?`  (${pct(cd.c/o-1,0)})`:''));
-    if(SEL>=L.t2.m&&SEL<=L.apex.m+6)lines.push(`하락 추세선 ${fmt(down(SEL))}`);
-    lines.push(`천장선 ${fmt(nres(SEL))}`,`바닥선 ${fmt(Math.max(0,nsup(SEL)))}`);
+    if(S>=L.t2.m&&S<=L.apex.m+6)lines.push(`하락 추세선 ${fmt(down(S))}`);
+    lines.push(`천장선 ${fmt(nres(S))}`,`바닥선 ${fmt(Math.max(0,nsup(S)))}`);
     ctx.font='12px sans-serif';const bw=Math.max(...lines.map(s=>ctx.measureText(s).width))+16,bh=lines.length*17+10;
-    let bx=X(SEL)+10;if(bx+bw>W-4)bx=X(SEL)-bw-10;const by=P.t+22;
+    let bx=X(S)+10;if(bx+bw>W-P.r)bx=X(S)-bw-10;bx=Math.max(4,Math.min(bx,W-bw-4));const by=P.t+22;
     ctx.fillStyle='rgba(11,16,32,.93)';ctx.strokeStyle='#3a4a80';roundRect(bx,by,bw,bh,8);ctx.fill();ctx.stroke();
-    ctx.textAlign='left';ctx.textBaseline='top';lines.forEach((s,i)=>{ctx.fillStyle=i?(s.startsWith('하락')?'#7dd3fc':'#dfe5f5'):'#ffe14d';ctx.font=(i?'':'bold ')+'12px sans-serif';ctx.fillText(s,bx+8,by+6+i*17)})}
-  chartGeom={P,w,a,b};
+    ctx.textAlign='left';ctx.textBaseline='top';lines.forEach((s,i)=>{ctx.fillStyle=i?(s.startsWith('하락')?'#7dd3fc':s.startsWith('선택')?'#ffffff':'#dfe5f5'):'#ffe14d';ctx.font=(i?'':'bold ')+'12px sans-serif';ctx.fillText(s,bx+8,by+6+i*17)})}
+  chartGeom={P,w,a,b,h,y0,y1};
 }
 
-/* 터치: 확대·이동·선택 */
-const ptrs=new Map();let pan=null,pinch=null,lastTap=0;
+/* 터치: 확대·이동·선택·가격 간격 */
+const ptrs=new Map();let pan=null,pinch=null,axis=null,lastTap=0;
 const mfAt=clientX=>{const r=cv.getBoundingClientRect();const{P,w,a,b}=chartGeom;return a+(clientX-r.left-P.l)/w*(b-a)};
+const vAt=clientY=>{const r=cv.getBoundingClientRect();const g=chartGeom;const t=g.y0+(g.P.t+g.h-(clientY-r.top))/g.h*(g.y1-g.y0);return LOGSCALE?10**t:t};
 function clampView(a,b){let span=Math.min(Math.max(b-a,10),220);const mn=M(2016,1),mx=M(2032,6);if(a<mn){a=mn}if(a+span>mx){a=mx-span}return{a,b:a+span}}
+const clampYZ=z=>Math.min(Math.max(z,0.04),6);
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(ptrs.size===1)pan={x:e.clientX,a:VIEW.a,b:VIEW.b,moved:false};
-  if(ptrs.size===2){const[p1,p2]=[...ptrs.values()];pinch={d:Math.abs(p1.x-p2.x)||1,a:VIEW.a,b:VIEW.b,cm:mfAt((p1.x+p2.x)/2),cx:(p1.x+p2.x)/2};pan=null}});
-cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&ptrs.size>=2){const[p1,p2]=[...ptrs.values()];const d=Math.abs(p1.x-p2.x)||1;const span=(pinch.b-pinch.a)*pinch.d/d;const r=cv.getBoundingClientRect();const{P,w}=chartGeom;const frac=(pinch.cx-r.left-P.l)/w;VIEW=clampView(pinch.cm-frac*span,pinch.cm-frac*span+span);draw()}
-  else if(pan){const dx=e.clientX-pan.x;if(Math.abs(dx)>6)pan.moved=true;if(pan.moved){const{w}=chartGeom;const sh=-dx/w*(pan.b-pan.a);VIEW=clampView(pan.a+sh,pan.b+sh);draw()}}});
+  const r=cv.getBoundingClientRect(),g=chartGeom;
+  if(ptrs.size===1){if(e.clientX-r.left>g.P.l+g.w){axis={y:e.clientY,z:YZ};pan=null}else{axis=null;pan={x:e.clientX,y:e.clientY,a:VIEW.a,b:VIEW.b,yc:YC,moved:false,mode:null}}}
+  if(ptrs.size===2){axis=null;const[p1,p2]=[...ptrs.values()];const dx=Math.abs(p1.x-p2.x),dy=Math.abs(p1.y-p2.y);
+    pinch={vert:dy>dx*1.2,dx:dx||1,dy:dy||1,a:VIEW.a,b:VIEW.b,z:YZ,cm:mfAt((p1.x+p2.x)/2),cx:(p1.x+p2.x)/2};pan=null}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=chartGeom;
+  if(pinch&&ptrs.size>=2){const[p1,p2]=[...ptrs.values()];
+    if(pinch.vert){const dy=Math.abs(p1.y-p2.y)||1;YZ=clampYZ(pinch.z*pinch.dy/dy)}
+    else{const d=Math.abs(p1.x-p2.x)||1;const span=(pinch.b-pinch.a)*pinch.dx/d;const r=cv.getBoundingClientRect();const frac=(pinch.cx-r.left-g.P.l)/g.w;VIEW=clampView(pinch.cm-frac*span,pinch.cm-frac*span+span)}
+    draw()}
+  else if(axis){YZ=clampYZ(axis.z*Math.exp((e.clientY-axis.y)/140));draw()}
+  else if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;
+    if(!pan.moved&&(Math.abs(dx)>6||Math.abs(dy)>6)){pan.moved=true;pan.mode=Math.abs(dx)>=Math.abs(dy)?'x':'y'}
+    if(pan.moved){if(pan.mode==='x'){const sh=-dx/g.w*(pan.b-pan.a);VIEW=clampView(pan.a+sh,pan.b+sh)}else{YC=pan.yc+dy/g.h*YZ}draw()}}});
 const up=e=>{ptrs.delete(e.pointerId);
-  if(pan&&!pan.moved&&!pinch){const t=Date.now();if(t-lastTap<320){resetView();SEL=null}else{SEL=mfAt(e.clientX)}lastTap=t;draw()}
-  if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;pan=null});
-cv.addEventListener('wheel',e=>{e.preventDefault();const cm=mfAt(e.clientX);const k=e.deltaY>0?1.15:0.87;VIEW=clampView(cm-(cm-VIEW.a)*k,cm+(VIEW.b-cm)*k);draw()},{passive:false});
+  if(pan&&!pan.moved&&!pinch){const t=Date.now();if(t-lastTap<320){resetView();SEL=null}else{SEL={mf:mfAt(e.clientX),v:vAt(e.clientY)}}lastTap=t;draw()}
+  if(ptrs.size<2)pinch=null;if(ptrs.size===0){pan=null;axis=null}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;pan=null;axis=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){YZ=clampYZ(YZ*(e.deltaY>0?1.12:0.89));draw();return}const cm=mfAt(e.clientX);const k=e.deltaY>0?1.15:0.87;VIEW=clampView(cm-(cm-VIEW.a)*k,cm+(VIEW.b-cm)*k);draw()},{passive:false});
+$('yin').onclick=()=>{YZ=clampYZ(YZ*0.8);draw()};
+$('yout').onclick=()=>{YZ=clampYZ(YZ*1.25);draw()};
+$('yauto').onclick=()=>{YZ=1;YC=0;draw()};
+$('wmabtn').onclick=()=>{SHOWWMA=!SHOWWMA;$('wmabtn').classList.toggle('on',SHOWWMA);draw()};
 let RANGE='all';
-function resetView(){VIEW={...DEF[RANGE]}}
+function resetView(){VIEW={...DEF[RANGE]};YZ=1;YC=0}
 document.querySelectorAll('.tools button[data-r]').forEach(bt=>bt.onclick=()=>{document.querySelectorAll('.tools button[data-r]').forEach(x=>x.classList.remove('on'));bt.classList.add('on');RANGE=bt.dataset.r;resetView();SEL=null;draw()});
 $('logbtn').onclick=()=>{LOGSCALE=!LOGSCALE;$('logbtn').classList.toggle('on',LOGSCALE);draw()};
 $('origbtn').onclick=()=>{SHOWORIG=!SHOWORIG;$('origbtn').classList.toggle('on',SHOWORIG);draw()};
@@ -432,13 +530,13 @@ function pathVerdict(){
 }
 const vbox=v=>`<div class="verdict ${v.cls}"><span class="ic">${v.ic}</span><div>${v.t}<small>${v.s}</small></div></div>`;
 function render(){
-  computeLines();
+  computeLines();computeInd();
   const p=curPrice();
   if(p){$('px').textContent=fmt(p);
     if(TICK){$('chg').textContent=(TICK.chg>=0?'▲ ':'▼ ')+pct(TICK.chg,2)+' (24시간)';$('chg').className='chg '+(TICK.chg>=0?'up':'dn')}
     $('upd').textContent='갱신 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
   const v=pathVerdict();$('verdict').innerHTML=alerts().map(vbox).join('')+(v?vbox(v):'');
-  draw();renderStats();renderClock();renderMilestones();renderInterp();renderLog();
+  draw();renderStats();renderInd();renderLadder();renderCycles();renderClock();renderMilestones();renderInterp();renderLog();
   $('anchortxt').textContent=`새 예상 경로 출발점: ${ANCHOR.d.slice(2).replace(/-/g,'.')} ${fmt(ANCHOR.p)} → 원본 경로의 ${pct(ratio()-1)} 위치에 맞춤 (바닥 약 ${fmtK(32000*ratio())}, 고점 약 ${fmtK(198000*ratio())} 달러)`;
 }
 function renderStats(){
@@ -455,6 +553,73 @@ function renderStats(){
     st('바닥 예상 구간까지',pct(BOT_ZONE.hi/p-1),'dn','2027.5~10월, 2.8만~3.6만'),
     st('고점 이후 최저가',lowSince?fmt(lowSince):'-','',lowSince?`고점 대비 ${pct(lowSince/ATHp()-1)}`:''),
   ].join('');
+}
+function renderInd(){
+  const p=curPrice();if(!p){$('score').innerHTML='';$('ind').innerHTML='';return}const mf=nowMF();
+  const wma=IND.wmaNow,dma=IND.dmaNow,mayer=dma?p/dma:null,r=IND.rsiM,dd=p/ATHp()-1,since=Math.floor(mf)-Math.floor(L.t2.m),s=nsup(mf);
+  const dds=IND.cyc.slice(0,2).map(c=>pct(c.maxDD,0)).join(', ');
+  const f0=v=>v==null?'-':v.toFixed(0);
+  const C6=[
+    [r!=null&&r<=35,`월봉 RSI ${f0(r)} — 35 이하면 과매도(지나치게 팔린 상태)`,`지난 바닥 때: ${ymLabel(L.b1.m)} ${f0(IND.rsiB1)}, ${ymLabel(L.b2.m)} ${f0(IND.rsiB2)}`],
+    [wma!=null&&p<=wma*1.1,`200주선 근처 또는 아래 — 지금 200주선 대비 ${wma?pct(p/wma-1):'-'}`,`200주선 ${fmt(wma)}`],
+    [mayer!=null&&mayer<=0.8,`메이어 배수 ${mayer?mayer.toFixed(2):'-'} — 0.8 이하면 많이 싸진 구간`,`200일선 ${fmt(dma)}`],
+    [dd<=-0.7,`고점 대비 ${pct(dd)} — 지난 바닥은 ${dds}`,''],
+    [since>=12,`고점 후 ${Math.floor(since)}개월 — 지난 두 바닥은 12개월째`,''],
+    [p<=s*1.15,`새 바닥선과 15% 이내 — 지금 ${pct(p/s-1)}`,`새 바닥선 ${fmt(s)}`],
+  ];
+  const n=C6.filter(x=>x[0]).length;
+  const lab=n>=4?['바닥권 신호가 많습니다','지난 바닥들과 비슷한 상태가 여럿 겹쳤습니다. 분할 매수를 검토해 볼 만한 구간입니다.','var(--ok)']:n>=2?['바닥에 다가가는 중','일부 신호만 켜졌습니다. 한 번에 사기보다 나눠서 준비할 구간입니다.','var(--gold)']:['바닥 신호 약함','아직 바닥 신호가 적습니다. 서두를 필요가 적은 구간입니다.','var(--dn)'];
+  $('score').innerHTML=`<div class="score"><div class="num" style="color:${lab[2]}">${n}<span style="font-size:18px;color:var(--sub)"> / 6</span></div><div><b style="color:${lab[2]}">${lab[0]}</b><div class="muted">${lab[1]}</div></div></div>`+
+    C6.map(x=>`<div class="chk"><span class="o">${x[0]?'🟢':'⚪'}</span><div>${x[1]}${x[2]?`<div class="muted">${x[2]}</div>`:''}</div></div>`).join('')+
+    `<div class="muted" style="margin-top:8px">지난 바닥 때 나타났던 신호를 셌을 뿐, 바닥을 보장하지 않습니다. 투자 판단은 참고용으로만 써 주세요.</div>`;
+  const nh=HALVINGS[3];const st=(k,v,cls,sub)=>`<div class="stat"><div class="k">${k}</div><div class="v ${cls||''}">${v}</div><div class="s">${sub||''}</div></div>`;
+  $('ind').innerHTML=[
+    st('200주 이동평균',fmt(wma),'',wma?`현재가는 ${pct(p/wma-1)}`:'주봉 데이터 대기'),
+    st('메이어 배수',mayer?mayer.toFixed(2):'-',mayer==null?'':mayer<=0.8?'dn':mayer>=2.4?'up':'',`0.8↓ 저평가 · 2.4↑ 과열`),
+    st('월봉 RSI',f0(r),r==null?'':r<=35?'dn':r>=80?'up':'','35↓ 과매도 · 80↑ 과열'),
+    st('다음 반감기',`${Math.round(nh.m-mf)}개월 뒤`,'',`${nh.d}`),
+    st('반감기 기준 바닥 시점',ymLabel(IND.botEst),'',`반감기 17개월 전 (지난 2번 동일)`),
+    st('반감기 기준 고점 시점',ymLabel(IND.topEst),'',`반감기 18개월 뒤 · 그래프는 2030.10`),
+  ].join('');
+}
+function renderLadder(){
+  const p=curPrice();if(!p){$('ladder').innerHTML='';return}const mf=nowMF();const A=ATHp();
+  const lowSince=Math.min(...C.filter(x=>x.m>=Math.floor(L.t2.m)).map(x=>x.l));
+  const lv=[
+    {n:'새 천장선',v:nres(mf)},
+    {n:'하락 추세선 (넘으면 반등 신호)',v:down(mf),c:'#38bdf8'},
+    {n:'200일 이동평균',v:IND.dmaNow},
+    {n:'200주 이동평균',v:IND.wmaNow,c:'#a3e635'},
+    {n:'새 예상 경로 (지금)',v:nproj(mf),c:'#f7a928'},
+    {n:'고점 이후 최저가',v:lowSince},
+    {n:'원본 바닥선',v:osup(mf)},
+    {n:`2021 사이클만큼 하락 (${pct(IND.cyc[1].maxDD,0)})`,v:A*(1+IND.cyc[1].maxDD)},
+    {n:'바닥 예상 구간 위끝',v:BOT_ZONE.hi},
+    {n:'새 바닥선',v:nsup(mf)},
+    {n:'바닥 예상 구간 아래끝',v:BOT_ZONE.lo},
+    {n:`2017 사이클만큼 하락 (${pct(IND.cyc[0].maxDD,0)})`,v:A*(1+IND.cyc[0].maxDD)},
+  ].filter(x=>x.v&&isFinite(x.v)&&x.v>0&&x.v<p*3.5);
+  lv.push({n:'지금 가격',v:p,now:1});lv.sort((a,b)=>b.v-a.v);
+  $('ladder').innerHTML=lv.map(x=>x.now?`<div class="lad now"><span class="n">▶ 지금 가격</span><span class="r">${fmt(p)}</span></div>`:
+    `<div class="lad"><span class="n"${x.c?` style="color:${x.c}"`:''}>${x.v>p?'▲':'▼'} ${x.n}</span><span class="r">${fmt(x.v)} <span class="${x.v>p?'up':'dn'}" style="display:inline-block;min-width:62px">${pct(x.v/p-1)}</span></span></div>`).join('');
+}
+function renderCycles(){
+  const c=$('cyc'),g=c.getContext('2d');const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;g.setTransform(d,0,0,d,0,0);
+  const W=r.width,H=r.height,P={l:40,r:10,t:10,b:22};g.fillStyle='#0e1428';g.fillRect(0,0,W,H);
+  const cy=IND.cyc;if(!cy||!cy[2].pts.length){return}
+  const kNow=cy[2].pts.at(-1).k;const K=Math.max(42,kNow+8);
+  const X=k=>P.l+k/K*(W-P.l-P.r),Y=v=>P.t+(1-v/1.05)*(H-P.t-P.b);
+  g.font='11px sans-serif';g.textBaseline='middle';
+  for(const v of[0.2,0.4,0.6,0.8,1]){g.strokeStyle='rgba(255,255,255,.07)';g.beginPath();g.moveTo(P.l,Y(v));g.lineTo(W-P.r,Y(v));g.stroke();g.fillStyle='#7d89ad';g.textAlign='right';g.fillText(Math.round((v-1)*100)+'%',P.l-4,Y(v))}
+  g.textAlign='center';g.textBaseline='top';for(let k=0;k<=K-4;k+=6){g.fillStyle='#7d89ad';g.fillText(k+'개월',X(k),H-P.b+5)}
+  const cols=['#94a3b8','#a78bfa','#f7a928'];
+  cy.forEach((cc,i)=>{g.strokeStyle=cols[i];g.lineWidth=i===2?3:1.8;g.beginPath();cc.pts.forEach((q,j)=>{j?g.lineTo(X(q.k),Y(q.r)):g.moveTo(X(q.k),Y(q.r))});g.stroke()});
+  const last=cy[2].pts.at(-1);g.fillStyle='#fff';g.beginPath();g.arc(X(last.k),Y(last.r),4.5,0,7);g.fill();g.strokeStyle='#f7a928';g.lineWidth=2;g.stroke();
+  g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([3,3]);g.beginPath();g.moveTo(X(kNow),P.t);g.lineTo(X(kNow),H-P.b);g.stroke();g.setLineDash([]);
+  const at=(cc,k)=>{const q=cc.pts.find(x=>x.k===k);return q?q.r-1:null};
+  const nowDD=last.r-1;
+  $('cyctxt').innerHTML=`<p>이번 사이클은 고점 후 <b>${kNow}개월째</b>, 월말 종가 기준 고점 대비 <b class="dn">${pct(nowDD)}</b>입니다. 같은 시점에 2017 사이클은 <b>${pct(at(cy[0],kNow))}</b>, 2021 사이클은 <b>${pct(at(cy[1],kNow))}</b>였습니다.</p>
+  <p>지난 두 사이클의 가장 깊은 하락은 <b>${pct(cy[0].maxDD)}</b>(${cy[0].minK}개월째), <b>${pct(cy[1].maxDD)}</b>(${cy[1].minK}개월째)였습니다. 하락 폭은 사이클마다 줄어드는 경향이 있어, 이번에 비슷하게 −70%대 중반이면 약 <b>${fmt(ATHp()*0.25)}~${fmt(ATHp()*0.3)}</b>입니다.</p>`;
 }
 function renderClock(){
   const mf=nowMF();const A=L.t2.m,B=BOT_M,T=TOP_M;const frac=Math.min(1,Math.max(0,(mf-A)/(T-A)));const bf=(B-A)/(T-A);
@@ -532,8 +697,8 @@ $('reanchor').onclick=()=>{const p=curPrice();if(!p)return;const mf=nowMF();if(o
 async function boot(){
   $('status').textContent='가격 불러오는 중…';
   mergeCandles(null);applyTick();render();
-  const [cd,tk]=await Promise.all([loadCandles(),loadTicker()]);
-  if(cd)mergeCandles(cd.c);if(tk)TICK=tk;applyTick();computeLines();
+  const [cd,tk,wd]=await Promise.all([loadCandles(),loadTicker(),loadWD()]);
+  if(cd)mergeCandles(cd.c);mergeWD(wd);if(tk)TICK=tk;applyTick();computeLines();
   if(cd||tk){writeLog();$('status').textContent=`출처: ${cd?cd.src:'저장된 기록'} · 월봉 ${C.length}개 · 기록 ${LOG.length}일`}
   else $('status').textContent=C.length>20?'인터넷 연결이 안 되어 저장된 기록으로 보여 드립니다':'가격을 불러오지 못했습니다. 잠시 후 "지금 새로고침"을 눌러 주세요';
   render();
