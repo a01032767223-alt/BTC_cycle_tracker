@@ -290,12 +290,12 @@ const PRED2=B2.m;                                             // 예측이 시�
 
 /* ===== 시나리오 ③ 50개월선·TD 시퀀셜 그래프 (첨부 월봉 그래프를 읽은 경로) ===== */
 const YM=t=>t*12;   // 소수 연도 → 월 번호
-const PATH3=[[2026.62,64000],[2026.80,56500],[2026.95,56000],[2027.25,56500],[2027.45,60000],[2027.64,70800],[2027.90,70000],[2028.03,72500],[2028.30,67000],[2028.45,69000],[2028.65,85000],[2028.87,105000],[2029.05,121000],[2029.30,118000],[2029.55,115000],[2029.75,108000],[2029.95,115000],[2030.15,165000],[2030.35,153000],[2030.55,147000],[2030.75,170000],[2030.95,185000],[2031.25,200000],[2031.45,170000],[2031.62,152000],[2031.84,126000],[2032.10,130000],[2032.22,135000],[2032.35,118000],[2032.60,115000],[2032.80,114000]].map(([t,p])=>({m:YM(t),p}));
+const PATH3=[[2026.620,64000],[2026.800,56500],[2026.950,56000],[2027.227,56500],[2027.412,60000],[2027.587,70800],[2027.827,70000],[2027.947,72500],[2028.196,67000],[2028.335,69000],[2028.520,85000],[2028.723,105000],[2028.889,121000],[2029.120,118000],[2029.350,115000],[2029.535,108000],[2029.720,115000],[2029.904,165000],[2030.089,153000],[2030.274,147000],[2030.458,170000],[2030.643,185000],[2030.920,200000],[2031.169,170000],[2031.380,152000],[2031.654,126000],[2031.978,130000],[2032.127,135000],[2032.289,118000],[2032.600,115000],[2032.800,114000]].map(([t,p])=>({m:YM(t),p}));
 const PRED3=YM(2026.95);
 const Z26={a:M(2026,10),b:M(2027,5),lo:52500,hi:60000};      // 2026 바닥 구간
-const ZATH={a:M(2030,11),b:M(2031,7),lo:185000,hi:202000};   // 2030 ATH 구간
+const ZATH={a:M(2030,9),b:M(2031,3),lo:185000,hi:202000};   // 2030 ATH 구간 (글씨대로 2030년 말)
 const Z32={a:M(2032,3),b:M(2032,11),lo:110000,hi:118000};    // 2032 바닥 구간
-const LV3=[{k:'18',n:'2018 고점 수준',p:15600,a:YM(2017.9),b:YM(2022.95)},{k:'21',n:'2021 고점 수준',p:57700,a:YM(2021.0),b:YM(2027.3)},{k:'25',n:'2025 고점 수준',p:115100,a:YM(2025.75),b:YM(2033.6)},{k:'30',n:'2030 고점 수준',p:189000,a:YM(2029.9),b:YM(2033.6)}];
+const LV3=[{k:'18',n:'2018 고점 수준',p:15600,a:YM(2017.9),b:YM(2022.95)},{k:'21',n:'2021 고점 수준',p:57700,a:YM(2021.0),b:YM(2027.3)},{k:'25',n:'2025 고점 수준',p:115100,a:YM(2025.75),b:YM(2033.6)},{k:'30',n:'2030 고점 수준',p:189000,a:YM(2029.67),b:YM(2033.6)}];
 const LV21=57700,LV25=115100,LV30=189000;
 const OC={1:'#c084fc',2:'#2dd4bf',3:'#fb7185'};   // 겹쳐 보기 색
 
@@ -624,7 +624,7 @@ function draw(){
     // 지난 바닥(초록 원)과 그래프의 2026·2032 바닥, 2030 ATH
     const gring=(m,p,label,below)=>{const x=X(m),y=Y(p);if(x<P.l-20||x>P.l+w+20)return;ctx.fillStyle='rgba(34,197,94,.55)';ctx.strokeStyle='#22c55e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.stroke();if(label){ctx.font='bold 11px sans-serif';const tw=ctx.measureText(label).width+10;const by=below&&(y+31<P.t+h)?y+13:y-29;ctx.fillStyle='rgba(255,255,255,.95)';roundRect(x-tw/2,by,tw,17,5);ctx.fill();ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,by+8.5)}};
     gring(L.b1.m,L.b1.p,'2019 바닥',true);gring(L.b2.m,L.b2.p,'2022 바닥',true);gring(PRED3,56000,null,true);gring(YM(2032.6),115000,null,true);
-    ring(YM(2031.25),200000,null,false,false,'#ff4d5e');ring(L.t2.m,L.t2.p,n0(L.t2.p),false);
+    ring(YM(2030.92),200000,null,false,false,'#ff4d5e');ring(L.t2.m,L.t2.p,n0(L.t2.p),false);
     // TD 시퀀셜 숫자 (월봉)
     if(SHOWTD&&IND.td){const showAll=(b-a)<=90;const cur=Math.floor(nowMF());
       for(const q of IND.td){if(q.m+1<a||q.m>b)continue;const cd=C.find(x=>x.m===q.m);if(!cd)continue;const cx=X(q.m+0.5);
@@ -665,7 +665,7 @@ function draw(){
   {const pe=$('nowpulse');if(NOWPT&&NOWPT.x>=P.l&&NOWPT.x<=P.l+w&&NOWPT.y>=P.t&&NOWPT.y<=P.t+h){pe.style.display='block';pe.style.left=(cv.offsetLeft+NOWPT.x)+'px';pe.style.top=(cv.offsetTop+NOWPT.y)+'px'}else pe.style.display='none'}
   // 정보 상자
   if(selOn){const cd=cs.find(x=>S>=x.x0&&S<x.x1);const past=S<=nowMF();
-    const lines=[CU==='M'?`${Math.floor(S/12)}년 ${Math.floor(S)%12+1}월`:dateLabel(S)+(CU==='W'?' 주':'')];
+    const lines=[dateLabel(S)+(CU==='M'?' (월봉)':CU==='W'?' (주봉)':'')];
     if(SEL.v>0)lines.push(`선택 가격 ${fmt(SEL.v)}`+(p?`  (현재가 대비 ${pct(SEL.v/p-1)})`:''));
     if(cd)lines.push(`시가 ${fmt(cd.o)}  종가 ${fmt(cd.c)}`,`고가 ${fmt(cd.h)}  저가 ${fmt(cd.l)}`);
     const dv=(v)=>cd&&past&&v?`  (${pct(cd.c/v-1,0)})`:'';
@@ -759,9 +759,9 @@ const HOW1=`<p><b>① 쐐기 시나리오</b>의 선은 보내 주신 차트에 
 <p><b>하락 추세선(파란 선)</b>: 2025년 10월 고점에서 출발해 그 뒤 반등 고점에 닿는 내려가는 선입니다. 월봉 종가가 이 선 위로 닫히면 하락장이 끝나 간다는 신호로 봅니다.</p>
 <p><b>새 예상 경로(금색 점선)</b>: 처음 그래프의 흰 막대(미래 예측)를 재출발 가격에 맞춰 같은 비율로 옮긴 것입니다. 보라 점선은 ② 급등 시나리오 경로입니다.</p>`;
 const LEG3=`<span><i style="border-color:#f7a928;border-top-style:dashed"></i>재출발 경로</span><span><i style="border-color:rgba(247,169,40,.45);border-top-style:dotted"></i>원래 경로(그림 그대로)</span><span><i style="border-color:rgba(247,169,40,.3);border-top-width:8px"></i>허용 ±15%</span><span><i style="border-color:#ff3b4f"></i>사이클 고점 수준선</span><span><i style="border-color:#22d3ee"></i>50개월 이동평균</span><span>🟢 TD 매수 9 · 🔴 TD 매도 9</span><span><i style="border-color:#c084fc;border-top-style:dotted"></i>① 경로</span><span><i style="border-color:#2dd4bf;border-top-style:dotted"></i>② 경로</span><span><i style="border-color:#a3e635"></i>200주 이동평균</span><span><i style="border-color:#94a3b8;border-top-style:dotted"></i>추적 시작</span>`;
-const HOW3=`<p><b>③ 50개월선 시나리오</b>는 세 번째로 보내 주신 월봉 그래프입니다. 가격축(1만 달러당 약 40픽셀)과 날짜축(2019·2022년 바닥으로 맞춤)을 재서 경로를 옮겼습니다.</p>
+const HOW3=`<p><b>③ 50개월선 시나리오</b>는 세 번째로 보내 주신 월봉 그래프입니다. 가격축(1만 달러당 약 40픽셀)과 날짜축(2019·2022년 바닥으로 맞춤)을 재서 경로를 옮겼습니다. 그림의 날짜 눈금으로는 꼭대기가 2031년 초에 있지만, 그림의 글씨("2030 ATH")에 맞춰 <b>2030년 12월</b>로 옮겼습니다. 2026·2032 바닥 시기는 그대로입니다.</p>
 <p><b>그래프의 주장</b>: ① 바닥마다 <b>TD 시퀀셜 매수 신호</b>가 나오고 <b>50개월 이동평균선</b>을 시험한다. ② 다음 바닥은 <b>직전 사이클 고점 수준</b>을 다시 시험한다(2022 바닥≈2018 고점, 2026 바닥≈2021 고점 약 5.77만, 2032 바닥≈2025 고점 약 11.5만).</p>
-<p><b>그려진 흐름</b>: 2026년 12월~2027년 초 <b>약 5.6만 바닥</b> → 2027년 중반 7만 → 2028년 말 10.5만 → 2029년 11만~13만 횡보 → 2030년 급등 → <b>2031년 초 약 20만 고점("2030 ATH")</b> → <b>2032년 중반 약 11.5만 바닥</b>.</p>
+<p><b>그려진 흐름</b>: 2026년 12월~2027년 초 <b>약 5.6만 바닥</b> → 2027년 중반 7만 → 2028년 하반기 10.5만 → 2029년 11만~13만 횡보 → 2030년 급등 → <b>2030년 12월 약 20만 고점(2030 ATH)</b> → <b>2032년 중반 약 11.5만 바닥</b>.</p>
 <p><b>원래 경로(흐린 금색 점선)</b>와 <b>재출발 경로(진한 금색 점선)</b>: 지금 가격이 이미 그림의 바닥보다 낮아서, 그림 그대로의 경로와 같은 모양을 2026.12.5 가격(48,080)에 맞춰 옮긴 경로를 함께 그립니다. 판정은 재출발 경로 기준이고, 원래 경로와의 차이도 함께 보여 드립니다.</p>
 <p><b>TD 시퀀셜(월봉)</b>: 월봉 종가가 4달 전 종가보다 낮은 달이 이어지면 막대 아래에 1, 2, 3…을 셉니다. <b>9가 되면 "매수 9" 신호</b>(초록 굵은 9)입니다. 반대로 높은 달이 이어지면 위쪽에 빨간 숫자, 9는 "매도 9"입니다. 이번 달 숫자 옆의 "?"는 아직 마감 전이라는 뜻입니다.</p>
 <p><b>50개월 이동평균(하늘색 선)</b>: 최근 50개월 월봉 종가의 평균입니다. <b>판정은 모두 월봉 종가 기준</b>입니다.</p>`;
@@ -966,13 +966,13 @@ function renderJournal(){
 function renderClock(){
   const mf=nowMF();
   if(SCN===3){const A=L.t2.m,T=YM(2032.6);const f=m=>Math.min(1,Math.max(0,(m-A)/(T-A)));const frac=f(mf);
-    const segs=[[A,PRED3,'#3d8bff'],[PRED3,YM(2031.25),'#ff4d5e'],[YM(2031.25),T,'#3d8bff']];
+    const segs=[[A,PRED3,'#3d8bff'],[PRED3,YM(2030.92),'#ff4d5e'],[YM(2030.92),T,'#3d8bff']];
     const grad=segs.map(([x0,x1,c])=>`${c} ${(f(x0)*100).toFixed(1)}%,${c} ${(f(x1)*100).toFixed(1)}%`).join(',');
     $('clock').innerHTML=`<div class="bar" style="background:linear-gradient(90deg,${grad})"></div><div class="fill" style="width:${frac*100}%"></div><div class="dot" style="left:${frac*100}%"></div>
-    <div class="lab top" style="left:8%">고점 25.10</div><div class="lab top" style="left:31%">바닥 26.12</div><div class="lab top" style="left:${f(YM(2031.25))*100}%">ATH 31.3</div>${frac<0.78?'<div class="lab" style="left:93%">바닥 32.8</div>':''}
+    <div class="lab top" style="left:8%">고점 25.10</div><div class="lab top" style="left:31%">바닥 26.12</div><div class="lab top" style="left:${f(YM(2030.92))*100}%">ATH 30.12</div>${frac<0.78?'<div class="lab" style="left:93%">바닥 32.8</div>':''}
     <div class="lab" style="left:${Math.min(88,Math.max(10,frac*100))}%;color:#f7a928;font-weight:700">지금</div>`;
     const mo=x=>Math.round(x-mf);
-    $('clocktxt').innerHTML=`고점에서 <b>${Math.floor(mf)-Math.floor(A)}개월</b> 지남 · 그래프의 바닥(2026.12) ${mo(PRED3)>0?`까지 약 ${mo(PRED3)}개월`:'시점에 도달'} · ATH(2031.3)까지 <b>약 ${mo(YM(2031.25))}개월</b> · 2032 바닥까지 약 ${mo(T)}개월<br><span style="font-size:12px">참고: 이 그래프의 고점(2031년 초)은 2025.10 고점에서 약 5년 반 뒤로, 지난 사이클들(약 4년)보다 깁니다. 반감기 패턴으로 본 다음 고점은 ${ymLabel(IND.topEst)}입니다.</span>`;return}
+    $('clocktxt').innerHTML=`고점에서 <b>${Math.floor(mf)-Math.floor(A)}개월</b> 지남 · 그래프의 바닥(2026.12) ${mo(PRED3)>0?`까지 약 ${mo(PRED3)}개월`:'시점에 도달'} · ATH(2030.12)까지 <b>약 ${mo(YM(2030.92))}개월</b> · 2032 바닥까지 약 ${mo(T)}개월<br><span style="font-size:12px">참고: 이 그래프의 고점(2030년 말)은 2025.10 고점에서 약 5년 2개월 뒤로, 지난 사이클들(약 4년)보다 깁니다. 반감기 패턴으로 본 다음 고점은 ${ymLabel(IND.topEst)}입니다.</span>`;return}
   if(SCN===1){const A=L.t2.m,B=BOT_M,T=TOP_M;const frac=Math.min(1,Math.max(0,(mf-A)/(T-A)));const bf=(B-A)/(T-A);
     $('clock').innerHTML=`<div class="bar" style="background:linear-gradient(90deg,#3d8bff 0%,#3d8bff ${bf*100}%,#ff4d5e ${bf*100}%,#ff4d5e 100%)"></div><div class="fill" style="width:${frac*100}%"></div><div class="dot" style="left:${frac*100}%"></div>
     <div class="lab top" style="left:6%">고점 ${ymLabel(A)}</div><div class="lab top" style="left:${bf*100+4}%">바닥 예상 2027.07</div><div class="lab top" style="left:90%">고점 예상 2030.10</div>
@@ -1001,10 +1001,10 @@ function ms3(){const cur=nowMF();const Ls=[];const i=lastClosedIdx();const lc=C[
   {const mm=lc?IND.mmaAt(lc.m):null;if(lc&&mm){const r=lc.c/mm-1;Ls.push({b:Math.abs(r)<=0.08?['b-ok','시험 중']:r>0?['b-wait','선 위']:['b-no','선 아래'],t:'③ 50개월 이동평균선 시험',d:`${ymLabel(lc.m)} 종가 ${fmt(lc.c)} / 50개월선 ${fmt(mm)} (${pct(r)})`})}}
   {const b9=IND.tdBuy9.filter(x=>x.m>=M(2026,1));const tn=IND.tdNow;Ls.push({b:b9.length?['b-ok','신호 나옴']:['b-now',`카운트 ${tn.b}`],t:'④ 월봉 TD 시퀀셜 매수 9',d:b9.length?`${b9.map(x=>ymLabel(x.m)).join(', ')} 매수 9 완성`:`지금 매수 카운트 ${tn.b}${tn.m===Math.floor(cur)?'(이번 달 진행 중)':''} — 9가 되면 신호`})}
   Ls.push(hit('⑤ 2027년 중반 7만 회복',M(2027,5),M(2027,11),70800,0.05));
-  Ls.push(hit('⑥ 2028년 말 10만 돌파',M(2028,8),M(2029,2),105000,0.05));
-  {const w=cur>=M(2029,1)?win(M(2029,1),M(2030,1)):null;let b,d;if(cur<M(2029,1)){b=['b-wait','대기'];d='2029년에 확인 · 월봉 종가 10만~13.5만'}else if(!w){b=['b-wait','데이터 대기'];d=''}else{const r=w.cl.filter(c=>c>=100000&&c<=135000).length/w.cl.length;b=r>=0.7?(cur>=M(2030,1)?['b-ok','적중']:['b-now','진행 중']):['b-no','빗나감'];d=`종가의 ${Math.round(r*100)}%가 10만~13.5만 안`}
+  Ls.push(hit('⑥ 2028년 하반기 10만 돌파',M(2028,6),M(2029,1),105000,0.05));
+  {const w=cur>=M(2028,12)?win(M(2028,12),M(2029,10)):null;let b,d;if(cur<M(2028,12)){b=['b-wait','대기'];d='2028.12~2029.9에 확인 · 월봉 종가 10만~13.5만'}else if(!w){b=['b-wait','데이터 대기'];d=''}else{const r=w.cl.filter(c=>c>=100000&&c<=135000).length/w.cl.length;b=r>=0.7?(cur>=M(2029,10)?['b-ok','적중']:['b-now','진행 중']):['b-no','빗나감'];d=`종가의 ${Math.round(r*100)}%가 10만~13.5만 안`}
     Ls.push({b,t:'⑦ 2029년 11만~13만 횡보',d})}
-  Ls.push(hit('⑧ 2030 ATH 약 20만 (2030.11~2031.6)',ZATH.a,ZATH.b,200000,0.075));
+  Ls.push(hit('⑧ 2030 ATH 약 20만 (2030.9~2031.2)',ZATH.a,ZATH.b,200000,0.075));
   {let b,d;if(cur<Z32.a){b=['b-wait','대기'];d='2032년 3월부터 확인 · 저점 10.5만~12만'}else{const w=win(Z32.a,Z32.b);if(!w){b=['b-wait','데이터 대기'];d=''}else{const ok=w.lo>=105000&&w.lo<=120000;b=ok?['b-ok','적중']:cur>=Z32.b?['b-no','빗나감']:['b-now','진행 중'];d=`기간 최저 ${fmt(w.lo)}`}}
     Ls.push({b,t:'⑨ 2032 바닥 — 2025 고점 수준(11.5만) 재시험',d})}
   return Ls}
@@ -1058,7 +1058,7 @@ function interp3(p,mf){const out=[];const n=nproj(3,mf),o=oproj(3,mf),mm=IND.mma
   const past9=IND.tdBuy9.map(x=>ymLabel(x.m));
   out.push(`<p><b>월봉 TD 시퀀셜</b>: 지금 매수 카운트는 <b>${tn.b}</b>${tn.m===Math.floor(mf)?'(이번 달 진행 중)':''}입니다. ${tn.b>=9?'매수 9가 나왔습니다.':`매수 9까지 ${9-tn.b}달이 더 필요합니다.`} 지금까지 나온 월봉 매수 9: ${past9.length?past9.slice(-6).join(', '):'없음'}.</p>`);
   const q1=mproj(1,mf),q2=mproj(2,mf);const cand=[[1,q1],[2,q2],[3,n]].filter(x=>x[1]);if(cand.length>1){const best=cand.reduce((a,b)=>Math.abs(p/b[1]-1)<Math.abs(p/a[1]-1)?b:a);out.push(`<p>같은 날짜 세 시나리오의 예상값은 ${cand.map(x=>`${'①②③'[x[0]-1]} ${fmt(x[1])}`).join(' · ')}로, 지금 가격은 <b>${'①②③'[best[0]-1]} 시나리오</b>에 가장 가깝습니다.</p>`)}
-  out.push(`<p>이 그래프의 갈림길은 <b>① 월봉 종가가 2021 고점 수준선(5.77만) 위로 회복하는지</b>, <b>② 월봉 TD 매수 9가 나오는지</b>, <b>③ 2027년 중반 7만을 되찾는지</b>입니다. 고점을 2031년 초로 그린 점은 반감기 패턴(${ymLabel(IND.topEst)})보다 1년 반 늦은 일정입니다.</p>`);
+  out.push(`<p>이 그래프의 갈림길은 <b>① 월봉 종가가 2021 고점 수준선(5.77만) 위로 회복하는지</b>, <b>② 월봉 TD 매수 9가 나오는지</b>, <b>③ 2027년 중반 7만을 되찾는지</b>입니다. 고점을 2030년 말로 그린 점은 반감기 패턴(${ymLabel(IND.topEst)})보다 약 1년 늦은 일정입니다.</p>`);
   return out}
 function renderInterp(){
   const p=curPrice();if(!p){$('interp').innerHTML='<p>가격을 불러오면 해석이 나옵니다.</p>';return}
@@ -1107,7 +1107,7 @@ function renderInd(){
     st('월봉 RSI',f0(r),r==null?'':r<=35?'dn':r>=80?'up':'','35↓ 과매도 · 80↑ 과열'),
     st('다음 반감기',`${Math.round(nh.m-mf)}개월 뒤`,'',`${nh.d}`),
     st('반감기 기준 바닥 시점',ymLabel(IND.botEst),'',`반감기 17개월 전 · ②·③ 그래프는 2026.12`),
-    st('반감기 기준 고점 시점',ymLabel(IND.topEst),'',`반감기 18개월 뒤 · ① 30.10 / ② 28.05 / ③ 31.03`),
+    st('반감기 기준 고점 시점',ymLabel(IND.topEst),'',`반감기 18개월 뒤 · ① 30.10 / ② 28.05 / ③ 30.12`),
   ].join('');
 }
 function renderLadder(){
@@ -1140,7 +1140,7 @@ function renderCycles(){
   g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([3,3]);g.beginPath();g.moveTo(X(kNow),P.t);g.lineTo(X(kNow),H-P.b);g.stroke();g.setLineDash([]);
   const at=(cc,k)=>{const q=cc.pts.find(x=>x.k===k);return q?q.r-1:null};
   $('cyctxt').innerHTML=`<p>이번 사이클은 고점 후 <b>${kNow}개월째</b>, 월말 종가 기준 고점 대비 <b class="dn">${pct(last.r-1)}</b>입니다. 같은 시점에 2017 사이클은 <b>${pct(at(cy[0],kNow))}</b>, 2021 사이클은 <b>${pct(at(cy[1],kNow))}</b>였습니다.</p>
-  <p>지난 두 사이클의 가장 깊은 하락은 <b>${pct(cy[0].maxDD)}</b>(${cy[0].minK}개월째), <b>${pct(cy[1].maxDD)}</b>(${cy[1].minK}개월째)였습니다. 하락 폭은 사이클마다 줄어드는 경향이 있어, 이번에 비슷하게 −70%대 중반이면 약 <b>${fmt(ATHp()*0.25)}~${fmt(ATHp()*0.3)}</b>입니다. ② 시나리오의 바닥 42,000은 고점 대비 <b>${pct(B2.p/ATHp()-1)}</b>로, 지난 사이클들보다 얕은 하락입니다.${SCN===2?' (점선: ② 시나리오가 그리는 이번 사이클)':SCN===3?' (점선: ③ 시나리오의 재출발 경로를 고점 대비로 그린 것 — 2031년 초 고점은 약 70개월째)':''}</p>`;
+  <p>지난 두 사이클의 가장 깊은 하락은 <b>${pct(cy[0].maxDD)}</b>(${cy[0].minK}개월째), <b>${pct(cy[1].maxDD)}</b>(${cy[1].minK}개월째)였습니다. 하락 폭은 사이클마다 줄어드는 경향이 있어, 이번에 비슷하게 −70%대 중반이면 약 <b>${fmt(ATHp()*0.25)}~${fmt(ATHp()*0.3)}</b>입니다. ② 시나리오의 바닥 42,000은 고점 대비 <b>${pct(B2.p/ATHp()-1)}</b>로, 지난 사이클들보다 얕은 하락입니다.${SCN===2?' (점선: ② 시나리오가 그리는 이번 사이클)':SCN===3?' (점선: ③ 시나리오의 재출발 경로를 고점 대비로 그린 것 — 2030년 12월 고점은 약 62개월째)':''}</p>`;
 }
 function renderLog(){
   const s=SCN,k=s===1?{a:'dev2',o:'dev'}:s===2?{a:'qd2',o:'qd'}:{a:'rd3n',o:'rd3'};
