@@ -133,15 +133,21 @@ canvas#jc{width:100%;height:250px;display:block;margin-top:10px}
     <button id="tdbtn" class="on">TD 숫자</button>
   </div>
   <div class="tools">
-    <span class="muted">가격 간격</span>
+    <span class="muted">가격</span>
     <button class="sm" id="yin">↕ 넓게</button>
     <button class="sm" id="yout">↕ 좁게</button>
-    <button class="sm" id="yauto">자동</button>
+    <button class="sm" id="yauto">자동 맞춤</button>
+  </div>
+  <div class="tools">
+    <span class="muted">기간</span>
+    <button class="sm" id="xin">↔ 넓게</button>
+    <button class="sm" id="xout">↔ 좁게</button>
+    <button class="sm" id="home">처음 화면</button>
   </div>
   <canvas id="cv"></canvas>
   <div class="nowpulse" id="nowpulse"></div>
   <div class="legend" id="legend"></div>
-  <div class="muted" style="margin:6px 6px 0">• 누르면 그 시점과 가격이 십자선으로 표시되고, 오른쪽에 선택한 가격이 나옵니다.<br>• 두 손가락을 <b>옆으로</b> 벌리면 기간 확대, <b>위아래로</b> 벌리면 가격 간격 확대입니다.<br>• 오른쪽 가격 숫자 부분을 위아래로 끌어도 가격 간격이 바뀝니다. 한 손가락으로 끌면 이동, 두 번 누르면 원래대로 돌아옵니다.</div>
+  <div class="muted" style="margin:6px 6px 0">• <b>한 손가락으로 끌기</b>: 상하좌우 자유롭게 이동합니다.<br>• <b>두 손가락 벌리기·오므리기</b>: 옆으로 벌리면 기간, 위아래로 벌리면 가격 간격, 대각선이면 둘 다 함께 늘어납니다. 벌리면서 끌면 이동도 됩니다.<br>• <b>오른쪽 가격 숫자</b>를 위아래로 끌면 가격 간격, <b>아래 날짜</b>를 좌우로 끌면 기간이 늘거나 줄어듭니다.<br>• 한 번 누르면 십자선과 그 가격, 두 번 누르면 처음 화면으로 돌아갑니다. 가격 범위를 움직인 뒤 다시 자동으로 맞추려면 "자동 맞춤"을 누르세요.</div>
 </div>
 <div id="status"></div>
 
@@ -488,7 +494,8 @@ let CU=LS.get('bct_cu'+SCN,SCX[SCN].cu);
 const rv=r=>typeof r[2]==='function'?r[2]():{...r[2]};
 let RANGE=SCX[SCN].ranges[0][0];let VIEW=rv(SCX[SCN].ranges[0]);
 let SHOWMMA=true,SHOWTD=true;
-let LOGSCALE=false,SEL=null,SHOWORIG=false,SHOWOTHER=true,SHOWWMA=true,YZ=1,YC=0;
+let LOGSCALE=false,SEL=null,SHOWORIG=false,SHOWOTHER=true,SHOWWMA=true;
+let YV=null;   // 가격 범위: null이면 자동, 아니면 {y0,y1} (로그 눈금이면 log10 값)
 function size(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);return{W:r.width,H:r.height}}
 function niceStep(range,n){const raw=range/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return(f<1.5?1:f<3?2:f<7?5:10)*p}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
@@ -512,14 +519,16 @@ function draw(){
   const stp0=(b-a)/240;
   for(let mf=a;mf<=b;mf+=stp0){const q=mproj(s,mf)??oproj(s,mf);if(q){lo=Math.min(lo,q*(1-BAND));hi=Math.max(hi,q*(1+BAND))}}
   const zones=s===1?[BOT_ZONE,TOP_ZONE]:s===2?[BOX2]:[Z26,ZATH,Z32];
-  for(const z of zones)if(z.b>=a&&z.a<=b){hi=Math.max(hi,z.hi);lo=Math.min(lo,z.lo)}
-  if(s===3)for(const q of LV3)if(q.b>=a&&q.a<=b){hi=Math.max(hi,q.p);lo=Math.min(lo,q.p)}
+  // 구간·수준선은 지금 보이는 가격 근처(±35%)에 있을 때만 자동 범위에 넣음
+  const near=v=>!isFinite(lo)||(v>=lo*0.65&&v<=hi*1.35);
+  for(const z of zones)if(z.b>=a&&z.a<=b&&(near(z.hi)||near(z.lo))){hi=Math.max(hi,z.hi);lo=Math.min(lo,z.lo)}
+  if(s===3)for(const q of LV3)if(q.b>=a&&q.a<=b&&near(q.p)){hi=Math.max(hi,q.p);lo=Math.min(lo,q.p)}
   if(s===2){if(T2.m>=a&&T2.m<=b)hi=Math.max(hi,T2.p*1.04);if(B2.m>=a-1&&B2.m<=b)lo=Math.min(lo,B2.p*0.93)}
   if(!isFinite(lo)){lo=1000;hi=200000}
   let y0,y1;
   if(LOGSCALE){y0=Math.log10(Math.max(lo*0.8,300));y1=Math.log10(hi*1.12)}
   else{y0=(b-a>100)?-hi*0.07:Math.max(-hi*0.03,lo-(hi-lo)*0.1);y1=hi+(hi-Math.max(0,y0))*0.07}
-  {const sp=y1-y0,c=(y0+y1)/2+YC*sp,ns=sp*YZ;y0=c-ns/2;y1=c+ns/2}
+  if(YV){y0=YV.y0;y1=YV.y1}
   const X=mf=>P.l+(mf-a)/(b-a)*w;
   const Y=v=>{const t=LOGSCALE?Math.log10(Math.max(v,1)):v;return P.t+h-(t-y0)/(y1-y0)*h};
   ctx.fillStyle='#0e1428';ctx.fillRect(0,0,W,H);
@@ -532,6 +541,8 @@ function draw(){
   ctx.textBaseline='top';const span=b-a;
   const vl=(mf,txt,bold)=>{const x=X(mf);ctx.strokeStyle='rgba(255,255,255,.05)';ctx.beginPath();ctx.moveTo(x,P.t);ctx.lineTo(x,P.t+h);ctx.stroke();ctx.fillStyle=bold?'#b6c0de':'#7d89ad';ctx.font=(bold?'bold ':'')+'11px sans-serif';ctx.textAlign='center';ctx.fillText(txt,x,P.t+h+7)};
   if(span>40){const ys=span>100?2:1;for(let y=Math.ceil(a/12);y*12<=b;y++){if(y%ys)continue;vl(y*12,String(y))}}
+  else if(span<2.5){const days=span*30.4;const sd=[1,2,3,5,7,14].find(d=>days/d<=7)||14;const t0=Date.UTC(Math.floor(a/12),Math.floor(a)%12,1);
+    for(let t=t0;;t+=864e5){const mf=mfOf(new Date(t));if(mf>b)break;if(mf<a)continue;const d=new Date(t);const dd=d.getUTCDate();if((dd-1)%sd!==0)continue;vl(mf,dd===1?`${String(d.getUTCFullYear()).slice(2)}.${pad(d.getUTCMonth()+1)}`:`${d.getUTCMonth()+1}.${dd}`,dd===1)}}
   else{const stp=span>14?3:1;for(let m=Math.ceil(a);m<=b;m++){if(m%stp)continue;const jan=m%12===0;vl(m,jan?String(Math.floor(m/12)):`${String(Math.floor(m/12)).slice(2)}.${pad(m%12+1)}`,jan)}}
   ctx.font='11px sans-serif';
   ctx.save();ctx.beginPath();ctx.rect(P.l,P.t,w,h);ctx.clip();
@@ -678,36 +689,52 @@ function draw(){
   chartGeom={P,w,a,b,h,y0,y1};
 }
 
-/* 터치: 확대·이동·선택·가격 간격 */
-const ptrs=new Map();let pan=null,pinch=null,axis=null,lastTap=0;
-const mfAt=clientX=>{const r=cv.getBoundingClientRect();const{P,w,a,b}=chartGeom;return a+(clientX-r.left-P.l)/w*(b-a)};
-const vAt=clientY=>{const r=cv.getBoundingClientRect();const g=chartGeom;const t=g.y0+(g.P.t+g.h-(clientY-r.top))/g.h*(g.y1-g.y0);return LOGSCALE?10**t:t};
-function clampView(a,b){const mnSpan={M:10,W:2,D:0.7}[CU]||1;let span=Math.min(Math.max(b-a,mnSpan),220);const mn=M(2014,1),mx=M(2034,1);if(a<mn){a=mn}if(a+span>mx){a=mx-span}return{a,b:a+span}}
-const clampYZ=z=>Math.min(Math.max(z,0.04),6);
+/* 터치: 상하좌우 자유 이동·두 손가락 2방향 확대·축 끌기·선택 */
+const ptrs=new Map();let G=null,lastTap=0;   // G: 진행 중인 손동작
+const rectC=()=>cv.getBoundingClientRect();
+const mfAt=clientX=>{const r=rectC();const{P,w,a,b}=chartGeom;return a+(clientX-r.left-P.l)/w*(b-a)};
+const tAt=clientY=>{const r=rectC();const g=chartGeom;return g.y0+(g.P.t+g.h-(clientY-r.top))/g.h*(g.y1-g.y0)};
+const vAt=clientY=>{const t=tAt(clientY);return LOGSCALE?10**t:t};
+function clampView(a,b){const mnSpan={M:3,W:0.7,D:0.25}[CU]||1;let span=Math.min(Math.max(b-a,mnSpan),360);const c=(a+b)/2;a=c-span/2;const mn=M(2009,1),mx=M(2040,1);if(a<mn)a=mn;if(a+span>mx)a=mx-span;return{a,b:a+span}}
+function setY(y0,y1){let sp=y1-y0;const min=LOGSCALE?0.004:Math.max(50,Math.abs((y0+y1)/2)*0.002);if(sp<min){const c=(y0+y1)/2;y0=c-min/2;y1=c+min/2;sp=min}
+  const max=LOGSCALE?8:5e6;if(sp>max){const c=(y0+y1)/2;y0=c-max/2;y1=c+max/2}YV={y0,y1}}
+const curY=()=>({y0:chartGeom.y0,y1:chartGeom.y1});
+const zoneOf=(cx,cy)=>{const r=rectC(),g=chartGeom,x=cx-r.left,y=cy-r.top;if(x>g.P.l+g.w)return'yaxis';if(y>g.P.t+g.h)return'xaxis';return'plot'};
+function startTwo(){const[p1,p2]=[...ptrs.values()];const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;
+  G={k:'pinch',dx0:Math.abs(p1.x-p2.x),dy0:Math.abs(p1.y-p2.y),a:VIEW.a,b:VIEW.b,...curY(),mfm:mfAt(cx),tm:tAt(cy)}}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const r=cv.getBoundingClientRect(),g=chartGeom;
-  if(ptrs.size===1){if(e.clientX-r.left>g.P.l+g.w){axis={y:e.clientY,z:YZ};pan=null}else{axis=null;pan={x:e.clientX,y:e.clientY,a:VIEW.a,b:VIEW.b,yc:YC,moved:false,mode:null}}}
-  if(ptrs.size===2){axis=null;const[p1,p2]=[...ptrs.values()];const dx=Math.abs(p1.x-p2.x),dy=Math.abs(p1.y-p2.y);
-    pinch={vert:dy>dx*1.2,dx:dx||1,dy:dy||1,a:VIEW.a,b:VIEW.b,z:YZ,cm:mfAt((p1.x+p2.x)/2),cx:(p1.x+p2.x)/2};pan=null}});
-cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=chartGeom;
-  if(pinch&&ptrs.size>=2){const[p1,p2]=[...ptrs.values()];
-    if(pinch.vert){const dy=Math.abs(p1.y-p2.y)||1;YZ=clampYZ(pinch.z*pinch.dy/dy)}
-    else{const d=Math.abs(p1.x-p2.x)||1;const span=(pinch.b-pinch.a)*pinch.dx/d;const r=cv.getBoundingClientRect();const frac=(pinch.cx-r.left-g.P.l)/g.w;VIEW=clampView(pinch.cm-frac*span,pinch.cm-frac*span+span)}
-    draw()}
-  else if(axis){YZ=clampYZ(axis.z*Math.exp((e.clientY-axis.y)/140));draw()}
-  else if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;
-    if(!pan.moved&&(Math.abs(dx)>6||Math.abs(dy)>6)){pan.moved=true;pan.mode=Math.abs(dx)>=Math.abs(dy)?'x':'y'}
-    if(pan.moved){if(pan.mode==='x'){const sh=-dx/g.w*(pan.b-pan.a);VIEW=clampView(pan.a+sh,pan.b+sh)}else{YC=pan.yc+dy/g.h*YZ}draw()}}});
+  if(ptrs.size===1){const z=zoneOf(e.clientX,e.clientY);G={k:z==='plot'?'pan':z,x:e.clientX,y:e.clientY,a:VIEW.a,b:VIEW.b,...curY(),mfm:mfAt(e.clientX),moved:false}}
+  else if(ptrs.size===2)startTwo()});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!G)return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=chartGeom,r=rectC();
+  if(G.k==='pinch'&&ptrs.size>=2){const[p1,p2]=[...ptrs.values()];const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;const dx=Math.abs(p1.x-p2.x),dy=Math.abs(p1.y-p2.y);
+    // 손가락 사이 거리가 충분할 때만 그 방향으로 확대·축소 (작은 거리로 나누면 튀므로)
+    const sx=G.dx0>=40&&dx>=20?G.dx0/dx:1, sy=G.dy0>=40&&dy>=20?G.dy0/dy:1;
+    const span=(G.b-G.a)*sx;let a=G.mfm-(cx-r.left-g.P.l)/g.w*span;VIEW=clampView(a,a+span);
+    const ys=(G.y1-G.y0)*sy;const y0=G.tm-(g.P.t+g.h-(cy-r.top))/g.h*ys;setY(y0,y0+ys);draw();return}
+  const dx=e.clientX-G.x,dy=e.clientY-G.y;
+  if(!G.moved&&(Math.abs(dx)>5||Math.abs(dy)>5))G.moved=true;if(!G.moved)return;
+  if(G.k==='pan'){const sh=-dx/g.w*(G.b-G.a);VIEW=clampView(G.a+sh,G.b+sh);const ysh=dy/g.h*(G.y1-G.y0);setY(G.y0+ysh,G.y1+ysh)}
+  else if(G.k==='yaxis'){const f=Math.exp(dy/140),c=(G.y0+G.y1)/2,hs=(G.y1-G.y0)/2*f;setY(c-hs,c+hs)}
+  else if(G.k==='xaxis'){const f=Math.exp(-dx/140),span=(G.b-G.a)*f;const frac=(G.mfm-G.a)/(G.b-G.a);VIEW=clampView(G.mfm-frac*span,G.mfm-frac*span+span)}
+  draw()});
 const up=e=>{ptrs.delete(e.pointerId);
-  if(pan&&!pan.moved&&!pinch){const t=Date.now();if(t-lastTap<320){resetView();SEL=null}else{SEL={mf:mfAt(e.clientX),v:vAt(e.clientY)}}lastTap=t;draw()}
-  if(ptrs.size<2)pinch=null;if(ptrs.size===0){pan=null;axis=null}};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;pan=null;axis=null});
-cv.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){YZ=clampYZ(YZ*(e.deltaY>0?1.12:0.89));draw();return}const cm=mfAt(e.clientX);const k=e.deltaY>0?1.15:0.87;VIEW=clampView(cm-(cm-VIEW.a)*k,cm+(VIEW.b-cm)*k);draw()},{passive:false});
-function resetView(){const r=SCX[SCN].ranges.find(x=>x[0]===RANGE)||SCX[SCN].ranges[0];VIEW=rv(r);YZ=1;YC=0}
-$('yin').onclick=()=>{YZ=clampYZ(YZ*0.8);draw()};
-$('yout').onclick=()=>{YZ=clampYZ(YZ*1.25);draw()};
-$('yauto').onclick=()=>{YZ=1;YC=0;draw()};
-$('logbtn').onclick=()=>{LOGSCALE=!LOGSCALE;$('logbtn').classList.toggle('on',LOGSCALE);draw()};
+  if(G&&G.k==='pan'&&!G.moved&&ptrs.size===0){const t=Date.now();if(t-lastTap<320){resetView();SEL=null}else{SEL={mf:mfAt(e.clientX),v:vAt(e.clientY)}}lastTap=t;draw()}
+  if(ptrs.size===1&&G&&G.k==='pinch'){const p=[...ptrs.values()][0];G={k:'pan',x:p.x,y:p.y,a:VIEW.a,b:VIEW.b,...curY(),moved:true}}   // 한 손가락만 남으면 이어서 이동
+  if(ptrs.size===0)G=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(!ptrs.size)G=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();const k=e.deltaY>0?1.15:0.87;
+  if(e.shiftKey){const t=tAt(e.clientY),{y0,y1}=curY();setY(t-(t-y0)*k,t+(y1-t)*k);draw();return}
+  const cm=mfAt(e.clientX);VIEW=clampView(cm-(cm-VIEW.a)*k,cm+(VIEW.b-cm)*k);draw()},{passive:false});
+function resetView(){const r=SCX[SCN].ranges.find(x=>x[0]===RANGE)||SCX[SCN].ranges[0];VIEW=rv(r);YV=null}
+const zoomY=k=>{const{y0,y1}=curY(),c=(y0+y1)/2,hs=(y1-y0)/2*k;setY(c-hs,c+hs);draw()};
+const zoomX=k=>{const c=(VIEW.a+VIEW.b)/2,hs=(VIEW.b-VIEW.a)/2*k;VIEW=clampView(c-hs,c+hs);draw()};
+$('yin').onclick=()=>zoomY(0.8);
+$('yout').onclick=()=>zoomY(1.25);
+$('yauto').onclick=()=>{YV=null;draw()};
+$('xin').onclick=()=>zoomX(0.75);
+$('xout').onclick=()=>zoomX(1.33);
+$('home').onclick=()=>{resetView();SEL=null;draw()};
+$('logbtn').onclick=()=>{LOGSCALE=!LOGSCALE;YV=null;$('logbtn').classList.toggle('on',LOGSCALE);draw()};
 $('origbtn').onclick=()=>{SHOWORIG=!SHOWORIG;$('origbtn').classList.toggle('on',SHOWORIG);draw()};
 $('otherbtn').onclick=()=>{SHOWOTHER=!SHOWOTHER;$('otherbtn').classList.toggle('on',SHOWOTHER);draw()};
 $('mmabtn').onclick=()=>{SHOWMMA=!SHOWMMA;$('mmabtn').classList.toggle('on',SHOWMMA);draw()};
