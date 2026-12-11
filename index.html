@@ -40,6 +40,12 @@ header p{margin:0;color:var(--sub);font-size:13px}
 .verdict .ic{font-size:24px}
 .chartbox{position:relative;padding:8px 6px 6px}
 canvas#cv{width:100%;height:440px;display:block;touch-action:none;border-radius:10px}
+canvas#cs{width:100%;height:140px;display:block;touch-action:pan-y;border-radius:10px;margin-top:3px}
+.cshead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 2px 0!important;font-size:14px}
+.cshead button{padding:5px 10px!important;font-size:13px!important}
+.cshead b{color:#fdba74}
+#csread{margin:6px 4px 2px;font-size:13px;line-height:1.55}
+#csread .lv{font-weight:bold}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin:0 4px 8px;align-items:center}
 .tools button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px}
 .tools button.on{background:var(--gold);color:#1a1200;border-color:var(--gold);font-weight:700}
@@ -93,7 +99,7 @@ canvas#jc{width:100%;height:250px;display:block;margin-top:10px}
 .jgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .jgrid .stat .v{font-size:19px}
 /* 차트를 길게 눌러도 글자 선택·복사 메뉴가 뜨지 않게 */
-.chartbox,canvas,#jc,#dv,#cyc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.chartbox,canvas,#jc,#dv,#cyc,#cs{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas#jc,canvas#dv,canvas#cyc{touch-action:pan-y}
 #status{font-size:12px;color:var(--sub);text-align:right;margin:-4px 4px 8px}
 </style>
@@ -148,6 +154,10 @@ canvas#jc,canvas#dv,canvas#cyc{touch-action:pan-y}
     <button class="sm" id="home">처음 화면</button>
   </div>
   <canvas id="cv"></canvas>
+  <div class="cshead tools"><b>🇺🇸 미국 신용스프레드</b><button class="sm" data-cs="BAA10Y">회사채 (1986~)</button><button class="sm" data-cs="BAMLH0A0HYM2">하이일드 (최근 3년)</button><button class="sm" id="csinfo">설명</button></div>
+  <canvas id="cs"></canvas>
+  <div id="csread" class="muted">신용스프레드 불러오는 중…</div>
+  <div id="cshelp" class="muted" style="display:none;margin:4px 4px 0;font-size:12.5px;line-height:1.6">• <b>신용스프레드</b>(회사가 돈을 빌릴 때 같은 기간 미국 국채보다 더 내는 이자, 단위 %)는 시장이 얼마나 겁먹었는지 보여 주는 온도계입니다. <b>올라가면</b> "회사가 망할까 걱정" = 위험 회피, <b>내려가면</b> 안심 = 위험자산 선호입니다.<br>• <b>회사채(Baa)</b>: 중간 등급 회사채와 10년 국채의 차이. 1986년부터 있어 비트코인 전 기간을 비교할 수 있습니다. <b>하이일드</b>(투기 등급 회사채): 더 민감하게 움직이지만 무료 자료는 최근 3년만 제공됩니다.<br>• 위 비트코인 차트와 <b>같은 날짜 축</b>을 씁니다. 위 차트를 끌거나 확대하면 함께 움직이고, 어느 쪽을 눌러도 같은 날짜에 십자선이 생깁니다. 이 창은 좌우로 끌기·두 손가락 확대만 되고, 위아래로 밀면 화면이 스크롤됩니다.<br>• 자료: 미국 세인트루이스 연준(FRED), 하루 한 번 갱신(보통 하루 늦게 나옴). 미국 국가 CDS는 무료 과거 자료가 없어 이것으로 대신합니다.</div>
   <div class="nowpulse" id="nowpulse"></div>
   <div class="legend" id="legend"></div>
   <div class="muted" style="margin:6px 6px 0">• <b>한 손가락으로 끌기</b>: 상하좌우 자유롭게 이동합니다.<br>• <b>두 손가락 벌리기·오므리기</b>: 옆으로 벌리면 기간, 위아래로 벌리면 가격 간격, 대각선이면 둘 다 함께 늘어납니다. 벌리면서 끌면 이동도 됩니다.<br>• <b>오른쪽 가격 숫자</b>를 위아래로 끌면 가격 간격, <b>아래 날짜</b>를 좌우로 끌면 기간이 늘거나 줄어듭니다.<br>• <b>짧게 누르면</b> 그 자리에 십자선과 날짜·가격, <b>길게 누른 채 움직이면</b> 십자선이 손가락을 따라갑니다. 두 번 누르면 처음 화면으로 돌아갑니다. 가격 범위를 움직인 뒤 다시 자동으로 맞추려면 "자동 맞춤"을 누르세요.</div>
@@ -684,12 +694,14 @@ function draw(){
       if(n)lines.push(`새 예상 경로 ${fmt(n)}`+dv(n));if(o)lines.push(`${S<PRED2?'그래프에 그려진 값':'시나리오 경로'} ${fmt(o)}`+dv(o));
       lines.push(`B(42,000) 대비 ${pct((cd?cd.c:SEL.v)/B2.p-1)}`);
       if(SHOWOTHER){for(const o of[1,3])if(mproj(o,S))lines.push(`${'①②③'[o-1]} 시나리오 경로 ${fmt(mproj(o,S))}`)}}
+    {const q=csAt(S);if(q)lines.push(`신용스프레드 ${q.v.toFixed(2)}% (${q.d.slice(2).replace(/-/g,'.')})`)}
     ctx.font='12px sans-serif';const bw=Math.max(...lines.map(t=>ctx.measureText(t).width))+16,bh=lines.length*17+10;
     let bx=X(S)+10;if(bx+bw>W-P.r)bx=X(S)-bw-10;bx=Math.max(4,Math.min(bx,W-bw-4));const by=P.t+22;
     ctx.fillStyle='rgba(11,16,32,.93)';ctx.strokeStyle='#3a4a80';roundRect(bx,by,bw,bh,8);ctx.fill();ctx.stroke();
-    ctx.textAlign='left';ctx.textBaseline='top';lines.forEach((t,i)=>{ctx.fillStyle=i?(t.startsWith('50개월')?'#67e8f9':t.startsWith('TD')?'#86efac':/고점 수준/.test(t)?'#ff9aa2':t.startsWith('빨간')?'#ff9aa2':t.startsWith('하락')?'#7dd3fc':t.startsWith('선택')?'#ffffff':(t.startsWith('①')||t.startsWith('②'))?'#d8b4fe':'#dfe5f5'):'#ffe14d';ctx.font=(i?'':'bold ')+'12px sans-serif';ctx.fillText(t,bx+8,by+6+i*17)})}
+    ctx.textAlign='left';ctx.textBaseline='top';lines.forEach((t,i)=>{ctx.fillStyle=i?(t.startsWith('신용')?'#fdba74':t.startsWith('50개월')?'#67e8f9':t.startsWith('TD')?'#86efac':/고점 수준/.test(t)?'#ff9aa2':t.startsWith('빨간')?'#ff9aa2':t.startsWith('하락')?'#7dd3fc':t.startsWith('선택')?'#ffffff':(t.startsWith('①')||t.startsWith('②'))?'#d8b4fe':'#dfe5f5'):'#ffe14d';ctx.font=(i?'':'bold ')+'12px sans-serif';ctx.fillText(t,bx+8,by+6+i*17)})}
   if(!p){ctx.fillStyle='rgba(251,191,36,.95)';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const cx=P.l+w/2;roundRect(cx-120,P.t+h/2-16,240,32,8);ctx.fillStyle='rgba(11,16,32,.9)';ctx.fill();ctx.fillStyle='#fbbf24';ctx.fillText('📡 실시간 가격 없음 (현재가 표시 안 함)',cx,P.t+h/2)}
   chartGeom={P,w,a,b,h,y0,y1};
+  drawCS();
 }
 
 /* 터치: 상하좌우 자유 이동·두 손가락 2방향 확대·축 끌기·선택 */
@@ -1188,9 +1200,117 @@ $('unanchor').onclick=()=>{if(!confirm('재출발을 취소하고 그래프에 �
 
 /* 시작 */
 const NETMSG='Claude 앱의 파일 미리보기처럼 외부 연결이 막힌 곳에서는 가격을 받을 수 없습니다. 깃허브 주소(…github.io/BTC_cycle_tracker/)에서 열면 바이낸스 가격이 들어옵니다. 그래서 지금은 현재가 점과 판정을 표시하지 않습니다.';
+/* ── 미국 신용스프레드 보조창 (FRED, px-proxy 중계) ── */
+const PXP='https://px-proxy.a01032767223.workers.dev/px?u=';
+const CSNAME={BAA10Y:'회사채(Baa) 스프레드',BAMLH0A0HYM2:'하이일드 스프레드'};
+const CSD={},CSST={};   // 계열별 자료 [{mf,v,d}], 상태
+let CSID=LS.get('bct_csid','BAA10Y');if(!CSNAME[CSID])CSID='BAA10Y';
+const csv_=$('cs'),cctx=csv_.getContext('2d');let csGeom=null;
+function parseFred(t){const out=[];if(!t||!/^\s*(observation_date|DATE)/i.test(t))return out;
+  for(const ln of t.split(/\r?\n/).slice(1)){const i=ln.indexOf(',');if(i<0)continue;const d=ln.slice(0,i).trim(),v=parseFloat(ln.slice(i+1));
+    if(!/^\d{4}-\d\d-\d\d$/.test(d)||!isFinite(v))continue;out.push({mf:mfOf(new Date(d+'T12:00:00Z')),v,d})}return out}
+function csLoadCache(id){if(CSD[id])return;try{const c=localStorage.getItem('bct_cs_'+id);if(c){const o=JSON.parse(c);const r=parseFred(o.csv);if(r.length){CSD[id]=r;CSST[id]={t:o.t,src:'저장'}}}}catch(e){}}
+async function csFetch(id,force){csLoadCache(id);const st=CSST[id];
+  if(!force&&st&&Date.now()-st.t<6*3600e3)return;
+  try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
+    const r=await fetch(PXP+encodeURIComponent('https://fred.stlouisfed.org/graph/fredgraph.csv?id='+id),{signal:ctl.signal,cache:'no-store'});clearTimeout(tm);
+    const t=await r.text();const rows=parseFred(t);if(rows.length<10)throw new Error('bad');
+    CSD[id]=rows;CSST[id]={t:Date.now(),src:'실시간'};try{localStorage.setItem('bct_cs_'+id,JSON.stringify({t:Date.now(),csv:t}))}catch(e){}
+  }catch(e){if(!CSD[id])CSST[id]={t:0,src:'실패'}}}
+function csAt(mf){const d=CSD[CSID];if(!d||!d.length||mf<d[0].mf-0.5||mf>nowMF()+0.2)return null;
+  let lo=0,hi=d.length-1;if(mf>=d[hi].mf)return d[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(d[m].mf<=mf)lo=m;else hi=m}return d[lo]}
+const _csk=new WeakMap();
+function csStats(d){if(_csk.has(d))return _csk.get(d);const R=csStats0(d);_csk.set(d,R);return R}
+function csStats0(d){let s=0;for(const q of d)s+=q.v;const avg=s/d.length;const last=d[d.length-1];
+  const ago=(days)=>{const t=last.mf-days/30.44;let r=d[0];for(let i=d.length-1;i>=0;i--)if(d[i].mf<=t){r=d[i];break}return r};
+  const pctl=d.filter(q=>q.v<=last.v).length/d.length*100;
+  let mx=d[0];for(const q of d)if(q.v>mx.v)mx=q;
+  return{avg,last,m1:ago(30),m3:ago(91),pctl,mx}}
+let _csrk='';
+function csRead(){const el=$('csread'),d=CSD[CSID],st=CSST[CSID]||{};const key=CSID+(d?d.length:0)+(st.src||'');if(key===_csrk)return;_csrk=key;
+  if(!d||!d.length){el.innerHTML=st.src==='실패'?'📡 신용스프레드를 불러오지 못했습니다. 인터넷 연결 후 "지금 새로고침"을 눌러 주세요.':'신용스프레드 불러오는 중…';return}
+  const k=csStats(d),L=k.last,c1=L.v-k.m1.v,c3=L.v-k.m3.v;
+  const lv=k.pctl<30?['낮음','#ff6b7a','시장이 편안해 위험자산(주식·코인)에 돈이 잘 도는 분위기']:k.pctl<70?['보통','#dfe5f5','특별한 불안 신호는 없는 상태']:['높음','#60a5fa','시장이 겁먹고 안전한 곳으로 피하는 분위기'];
+  const tr=c1>=0.3?`⚠️ <b style="color:#60a5fa">한 달 새 ${c1.toFixed(2)}%p 급하게 넓어지는 중</b> — 과거 2020년 3월·2022년처럼 스프레드가 빠르게 오를 때 비트코인도 크게 흔들린 적이 많습니다.`
+    :c1>=0.12?`조금씩 넓어지는 중(한 달 +${c1.toFixed(2)}%p) — 불안이 커지는지 지켜볼 때입니다.`
+    :c1<=-0.2?`좁아지는 중(한 달 ${c1.toFixed(2)}%p) — 불안이 풀리며 위험자산에 우호적인 흐름입니다.`
+    :`한 달 변화 ${c1>=0?'+':''}${c1.toFixed(2)}%p로 잠잠합니다.`;
+  const from=CSID==='BAA10Y'?'1986년 이후':'최근 3년';
+  el.innerHTML=`<span class="lv" style="color:${lv[1]}">${CSNAME[CSID]} ${L.v.toFixed(2)}% · ${lv[0]}</span> <span class="muted">(${L.d.replace(/-/g,'.')} 기준${st.src==='저장'?', 저장된 자료':''})</span><br>`+
+    `${from} 평균 ${k.avg.toFixed(2)}%, 지금보다 낮았던 날은 ${k.pctl.toFixed(0)}% → ${lv[2]}.<br>${tr} <span class="muted">(3개월 ${c3>=0?'+':''}${c3.toFixed(2)}%p · ${from} 최고 ${k.mx.v.toFixed(2)}% ${k.mx.d.slice(0,7).replace('-','.')})</span>`}
+function drawCS(){if(!chartGeom)return;const r=csv_.getBoundingClientRect(),dp=window.devicePixelRatio||1;if(!r.width)return;
+  csv_.width=r.width*dp;csv_.height=r.height*dp;cctx.setTransform(dp,0,0,dp,0,0);const W=r.width,H=r.height;
+  const{P,w,a,b}=chartGeom;const pt=8,pb=8,h=H-pt-pb;const X=mf=>P.l+(mf-a)/(b-a)*w;
+  cctx.fillStyle='#0e1428';cctx.fillRect(0,0,W,H);
+  const d=CSD[CSID];const g=cctx;g.font='11px sans-serif';
+  const msg=t=>{g.fillStyle='#8b95b5';g.textAlign='center';g.textBaseline='middle';g.fillText(t,P.l+w/2,H/2)};
+  csGeom={P,w,a,b,pt,h,H};
+  if(!d||!d.length){const st=CSST[CSID]||{};msg(st.src==='실패'?'📡 신용스프레드 자료를 불러오지 못했습니다':'신용스프레드 불러오는 중…');csRead();return}
+  // 보이는 구간 (앞뒤 한 점씩 포함)
+  let i0=0;while(i0<d.length-1&&d[i0+1].mf<a)i0++;let i1=d.length-1;while(i1>0&&d[i1-1].mf>b)i1--;
+  const vis=d.slice(i0,i1+1).filter(q=>q.mf<=b+1&&q.mf>=a-1);
+  // 세로 격자: 위 차트와 같은 해 구분선
+  g.strokeStyle='rgba(120,140,200,.10)';g.lineWidth=1;const span=b-a;const yStep=span>150?5:span>60?2:1;
+  if(span>8)for(let y=Math.ceil(a/12/yStep)*yStep;y*12<=b;y+=yStep){const x=X(y*12);g.beginPath();g.moveTo(x,pt);g.lineTo(x,pt+h);g.stroke()}
+  if(!vis.length||vis[vis.length-1].mf<a||vis[0].mf>b){msg(d[0].mf>b?`이 기간에는 자료가 없어요 (${CSID==='BAA10Y'?'1986년':d[0].d.slice(0,4)+'년 '+(+d[0].d.slice(5,7))+'월'}부터)`:'이 기간에는 자료가 없어요');drawCSSel(null);csRead();return}
+  let lo=Infinity,hi=-Infinity;for(const q of vis)if(q.mf>=a-0.05&&q.mf<=b+0.05){lo=Math.min(lo,q.v);hi=Math.max(hi,q.v)}
+  if(!isFinite(lo)){lo=vis[0].v;hi=lo}
+  const k=csStats(d);const pad=Math.max((hi-lo)*0.12,0.08);lo-=pad;hi+=pad;
+  const Y=v=>pt+h-(v-lo)/(hi-lo)*h;
+  // 가로 눈금 (오른쪽)
+  const raw=(hi-lo)/3,mag=10**Math.floor(Math.log10(raw)),stp=[1,2,2.5,5,10].map(f=>f*mag).find(s=>s>=raw)||raw;
+  g.textAlign='left';g.textBaseline='middle';const tagY=k.last.mf>=a?Math.max(pt+8,Math.min(pt+h-8,Y(k.last.v))):-99;
+  for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp){const y=Y(v);g.strokeStyle='rgba(120,140,200,.14)';g.beginPath();g.moveTo(P.l,y);g.lineTo(P.l+w,y);g.stroke();if(Math.abs(y-tagY)>15){g.fillStyle='#8b95b5';g.fillText(v.toFixed(stp<0.1?2:1)+'%',P.l+w+5,y)}}
+  // 장기 평균선
+  if(k.avg>lo&&k.avg<hi){const y=Y(k.avg);g.setLineDash([5,4]);g.strokeStyle='rgba(200,210,235,.5)';g.beginPath();g.moveTo(P.l,y);g.lineTo(P.l+w,y);g.stroke();g.setLineDash([]);
+    g.font='10.5px sans-serif';const lt='평균 '+k.avg.toFixed(2)+'%',lw=g.measureText(lt).width+8;const ly=y>pt+h-14?y-16:y+2;g.fillStyle='rgba(14,20,40,.85)';g.fillRect(P.l+w-lw-2,ly,lw,14);g.fillStyle='rgba(200,210,235,.9)';g.textAlign='right';g.textBaseline='top';g.fillText(lt,P.l+w-6,ly+1);g.font='11px sans-serif'}
+  // 선 (픽셀마다 최고·최저를 이어 급등 봉우리가 사라지지 않게)
+  g.save();g.beginPath();g.rect(P.l,0,w,H);g.clip();
+  const pts=[];let cur=null;
+  for(const q of vis){const x=Math.round(X(q.mf));if(!cur||cur.x!==x){cur={x,mn:q.v,mx:q.v,f:q.v,l:q.v};pts.push(cur)}else{cur.mn=Math.min(cur.mn,q.v);cur.mx=Math.max(cur.mx,q.v);cur.l=q.v}}
+  const grd=g.createLinearGradient(0,pt,0,pt+h);grd.addColorStop(0,'rgba(251,146,60,.30)');grd.addColorStop(1,'rgba(251,146,60,.02)');
+  g.beginPath();pts.forEach((p,i)=>{const y=Y(p.mx);i?g.lineTo(p.x,y):g.moveTo(p.x,y)});g.lineTo(pts[pts.length-1].x,pt+h);g.lineTo(pts[0].x,pt+h);g.closePath();g.fillStyle=grd;g.fill();
+  g.beginPath();pts.forEach((p,i)=>{if(i)g.lineTo(p.x,Y(p.f));else g.moveTo(p.x,Y(p.f));if(p.mx!==p.mn){g.lineTo(p.x,Y(p.mx));g.lineTo(p.x,Y(p.mn))}g.lineTo(p.x,Y(p.l))});
+  g.strokeStyle='#fb923c';g.lineWidth=1.6;g.stroke();g.restore();
+  // 최신 값
+  const L=k.last;if(L.mf>=a&&L.mf<=b+0.5){const x=Math.min(X(L.mf),P.l+w),y=Y(L.v);g.fillStyle='#fb923c';g.beginPath();g.arc(x,y,3.5,0,7);g.fill()}
+  {const y=Math.max(pt+8,Math.min(pt+h-8,Y(L.v)));if(L.mf>=a){g.fillStyle='#fb923c';roundRectC(P.l+w+1,y-9,P.r-3,18,5);g.fill();g.fillStyle='#1a0d00';g.font='bold 11px sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(L.v.toFixed(2)+'%',P.l+w+5,y)}}
+  g.fillStyle='rgba(253,186,116,.9)';g.font='bold 11px sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText(CSNAME[CSID]+' (%)',P.l+4,pt+1);
+  drawCSSel(Y);csRead()}
+function roundRectC(x,y,w,h,r){const g=cctx;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function drawCSSel(Y){const G2=csGeom;if(!SEL||!G2)return;const{P,w,a,b,pt,h}=G2;const S=SEL.mf;if(S<a||S>b)return;const x=P.l+(S-a)/(b-a)*w,g=cctx;
+  g.setLineDash([4,3]);g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1;g.beginPath();g.moveTo(x,pt);g.lineTo(x,pt+h);g.stroke();g.setLineDash([]);
+  const q=csAt(S);if(!q||!Y)return;const y=Y(q.v);g.fillStyle='#fff';g.beginPath();g.arc(x,y,3.5,0,7);g.fill();
+  const t=`${q.v.toFixed(2)}%  ${q.d.replace(/-/g,'.')}`;g.font='bold 11.5px sans-serif';const tw=g.measureText(t).width+12;let bx=x+8;if(bx+tw>P.l+w)bx=x-tw-8;bx=Math.max(2,bx);
+  const by=Math.max(pt+16,Math.min(pt+h-20,y-10));g.fillStyle='rgba(11,16,32,.92)';roundRectC(bx,by,tw,19,6);g.fill();g.strokeStyle='#fb923c';g.stroke();g.fillStyle='#fdba74';g.textAlign='left';g.textBaseline='middle';g.fillText(t,bx+6,by+10)}
+function setCS(id){CSID=id;LS.set('bct_csid',id);document.querySelectorAll('[data-cs]').forEach(x=>x.classList.toggle('on',x.dataset.cs===id));csLoadCache(id);draw();csFetch(id).then(()=>draw())}
+document.querySelectorAll('[data-cs]').forEach(x=>x.onclick=()=>setCS(x.dataset.cs));
+$('csinfo').onclick=()=>{const e=$('cshelp');e.style.display=e.style.display==='none'?'block':'none'};
+// 보조창 손동작: 좌우 끌기=기간 이동, 두 손가락=기간 확대, 누르기=같은 날짜 십자선(위 차트와 연동)
+{const pp=new Map();let g2=null,lt2=0;const mf2=cx=>{const r=csv_.getBoundingClientRect(),{P,w,a,b}=chartGeom;return a+(cx-r.left-P.l)/w*(b-a)};
+ const selAt=cx=>{const mf=mf2(cx);const cd=candles().find(x=>mf>=x.x0&&mf<x.x1);SEL={mf,v:cd?cd.c:0}};
+ csv_.addEventListener('pointerdown',e=>{if(!chartGeom)return;pp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(pp.size===1){g2={k:'pan',x:e.clientX,y:e.clientY,a:VIEW.a,b:VIEW.b,moved:false};const g0=g2;g0.hold=setTimeout(()=>{if(g2===g0&&!g0.moved){g0.k='cross';try{csv_.setPointerCapture(e.pointerId)}catch(_){}selAt(g0.x);draw()}},350)}
+   else if(pp.size===2){if(g2&&g2.hold)clearTimeout(g2.hold);const[p1,p2]=[...pp.values()];g2={k:'pinch',dx0:Math.abs(p1.x-p2.x),a:VIEW.a,b:VIEW.b,mfm:mf2((p1.x+p2.x)/2)}}});
+ csv_.addEventListener('pointermove',e=>{if(!pp.has(e.pointerId)||!g2)return;pp.set(e.pointerId,{x:e.clientX,y:e.clientY});const{P,w}=chartGeom,r=csv_.getBoundingClientRect();
+   if(g2.k==='pinch'&&pp.size>=2){const[p1,p2]=[...pp.values()];const dx=Math.abs(p1.x-p2.x);if(g2.dx0<40||dx<20)return;const span=(g2.b-g2.a)*g2.dx0/dx;const cx=(p1.x+p2.x)/2;const a=g2.mfm-(cx-r.left-P.l)/w*span;VIEW=clampView(a,a+span);draw();return}
+   if(g2.k==='cross'){selAt(e.clientX);draw();return}
+   const dx=e.clientX-g2.x,dy=e.clientY-g2.y;if(!g2.moved&&(Math.abs(dx)>6||Math.abs(dy)>6)){g2.moved=true;if(g2.hold)clearTimeout(g2.hold);if(Math.abs(dy)>Math.abs(dx)){g2.k='none';return}try{csv_.setPointerCapture(e.pointerId)}catch(_){}}
+   if(!g2.moved||g2.k!=='pan')return;const sh=-dx/w*(g2.b-g2.a);VIEW=clampView(g2.a+sh,g2.b+sh);draw()});
+ const up2=e=>{pp.delete(e.pointerId);if(g2&&g2.hold)clearTimeout(g2.hold);
+   if(g2&&g2.k==='pan'&&!g2.moved&&!pp.size){const t=Date.now();if(t-lt2<320){resetView();SEL=null}else selAt(e.clientX);lt2=t;draw()}
+   if(!pp.size)g2=null};
+ csv_.addEventListener('pointerup',up2);csv_.addEventListener('pointercancel',e=>{pp.delete(e.pointerId);if(g2&&g2.hold)clearTimeout(g2.hold);if(!pp.size)g2=null});
+ csv_.addEventListener('touchmove',e=>{if(g2&&(g2.k==='pan'&&g2.moved||g2.k==='cross'||g2.k==='pinch')&&e.cancelable)e.preventDefault()},{passive:false});
+ for(const t of['contextmenu','selectstart','dragstart'])csv_.addEventListener(t,e=>e.preventDefault());
+ csv_.addEventListener('wheel',e=>{if(!e.ctrlKey&&Math.abs(e.deltaX)<Math.abs(e.deltaY))return;e.preventDefault();const sh=(e.deltaX||e.deltaY)/600*(VIEW.b-VIEW.a);VIEW=clampView(VIEW.a+sh,VIEW.b+sh);draw()},{passive:false});}
+document.querySelectorAll('[data-cs]').forEach(x=>x.classList.toggle('on',x.dataset.cs===CSID));
+csLoadCache(CSID);
+
 async function boot(){
   $('status').textContent='가격 불러오는 중…';
   mergeData(null);applyTick();setupUI();render();
+  csFetch(CSID).then(()=>{if(chartGeom)draw()});
   const [all,tk]=await Promise.all([loadAll(),loadTicker()]);
   if(all)mergeData(all);if(tk){TICK=tk;LASTP={p:tk.p,chg:tk.chg,t:Date.now()};LS.set('bct_lastp',LASTP)}applyTick();computeLines();
   if(all||tk){writeLog();$('status').textContent=`출처: ${all?all.src:'저장된 기록'} · 월봉 ${C.length} · 주봉 ${CW.length} · 일봉 ${CD.length} · 기록 ${LOG.length}일`}
