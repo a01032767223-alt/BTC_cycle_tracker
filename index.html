@@ -102,6 +102,28 @@ canvas#jc{width:100%;height:250px;display:block;margin-top:10px}
 .chartbox,canvas,#jc,#dv,#cyc,#cs{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas#jc,canvas#dv,canvas#cyc{touch-action:pan-y}
 #status{font-size:12px;color:var(--sub);text-align:right;margin:-4px 4px 8px}
+.tabs button.wide{grid-column:1/-1;text-align:center;border-style:dashed}
+.tabs button.wide.on{border-style:solid;background:linear-gradient(135deg,#10203f,#2a1420)}
+.sgmeter{display:flex;align-items:center;gap:10px;margin-top:10px}
+.sgmeter .lab{flex:0 0 64px;font-weight:700;font-size:14.5px}
+.sgmeter .seg{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.sgmeter .seg i{height:18px;border-radius:5px;background:var(--card2);border:1px solid var(--line)}
+.sgmeter .seg i.onb{background:#3d8bff;border-color:#3d8bff;box-shadow:0 0 8px rgba(61,139,255,.6)}
+.sgmeter .seg i.ont{background:#ff4d5e;border-color:#ff4d5e;box-shadow:0 0 8px rgba(255,77,94,.6)}
+.sgmeter .num{flex:0 0 44px;text-align:right;font-size:20px;font-weight:800}
+.sgchg{margin-top:10px;border-radius:12px;padding:9px 12px;background:var(--card2);font-size:14px;line-height:1.6}
+.sgchg.hot{background:rgba(255,77,94,.15);border:1px solid rgba(255,77,94,.6)}
+table.sgt td,table.sgt th{vertical-align:middle;padding:7px 3px}
+table.sgt td small{display:block;font-size:11.5px;color:var(--sub);line-height:1.35}
+table.sgt td .dn{color:#7fb2ff}table.sgt td .up{color:#ff8a96}table.sgt td:nth-child(2){white-space:nowrap}
+table.sgt tr.rb td{background:rgba(61,139,255,.08)}table.sgt tr.rt td{background:rgba(255,77,94,.09)}
+.sgb{display:inline-block;border-radius:7px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap}
+.sgb-b{background:#3d8bff;color:#fff}.sgb-t{background:#ff4d5e;color:#fff}.sgb-n{background:rgba(147,160,196,.2);color:var(--sub)}.sgb-x{background:transparent;color:var(--sub);border:1px dashed var(--line)}
+.sgmini{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.sgmh{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:14px}
+.sgmh span{font-size:14px;font-weight:700;white-space:nowrap}
+#sgCnt,.sgmini canvas{width:100%;display:block;margin-top:6px;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sgtip{font-size:13.5px;line-height:1.6;margin-top:6px;color:var(--tx)}
 </style>
 </head>
 <body>
@@ -115,7 +137,9 @@ canvas#jc,canvas#dv,canvas#cyc{touch-action:pan-y}
   <button data-s="1">① 쐐기<small>27.7 바닥 →<br>30.10 고점 19.8만</small></button>
   <button data-s="2">② 급등<small>26.12 바닥 4.2만 →<br>28.5 21.6만</small></button>
   <button data-s="3">③ 50개월선<small>26 바닥 5.6만 →<br>30 ATH 20만</small></button>
+  <button id="sigtab" class="wide">④ 바닥·고점 신호판 (온체인 8지표)<small>눌러서 확인</small></button>
 </div>
+<div id="scnView">
 
 <div class="card">
   <div class="price">
@@ -247,6 +271,61 @@ canvas#jc,canvas#dv,canvas#cyc{touch-action:pan-y}
   <p><b>괴리율(차이 비율)</b>: 실제 가격이 예상 경로보다 몇 % 높거나 낮은지입니다. ±15% 안이면 "경로대로"로 봅니다.</p>
   <p>⚠ 두 그래프 모두 소셜미디어의 예측 그림일 뿐 확정된 미래가 아닙니다. 이 앱은 "맞는지 틀리는지"를 확인하는 도구로 써 주세요.</p>
   <p class="muted">가격 출처: 바이낸스(실패 시 CryptoCompare). 2016.7~2017.7 월봉은 근사치입니다. 기록은 이 기기·이 브라우저에만 저장되니 가끔 백업해 두세요.</p>
+</div>
+</div>
+<div id="sigView" hidden>
+<div class="card">
+  <div class="muted">비트코인 사이클 신호판 · 온체인(블록체인 기록) 지표 8개</div>
+  <div class="sgmeter"><div class="lab">바닥 신호</div><div class="seg b" id="sgSegB"></div><div class="num dn" id="sgNumB">-</div></div>
+  <div class="sgmeter"><div class="lab">고점 신호</div><div class="seg t" id="sgSegT"></div><div class="num up" id="sgNumT">-</div></div>
+  <div id="sgVerdict"></div>
+  <div id="sgChange"></div>
+  <div class="muted" id="sgUpd" style="margin-top:8px">자료 불러오는 중…</div>
+</div>
+
+<div class="card">
+  <h2>📋 지표별 현재 상태</h2>
+  <div id="sgTable"></div>
+</div>
+
+<div class="card">
+  <h2>📈 최근 4년 신호 개수</h2>
+  <div class="muted">가운데 선 위(빨강)는 고점 신호, 아래(파랑)는 바닥 신호가 몇 개 켜졌는지입니다. 흰 선은 가격(로그 눈금)입니다. 그래프를 누르거나 옆으로 밀면 그날 값을 보여 드립니다.</div>
+  <canvas id="sgCnt"></canvas>
+  <div id="sgCntTip" class="sgtip">그래프를 눌러 보세요</div>
+</div>
+
+<div class="card">
+  <h2>📉 지표별 4년 변화</h2>
+  <div class="muted">파란 칸은 바닥 조건, 빨간 칸은 고점 조건입니다. 선이 칸 안에 들어가면 선 색이 파랑(바닥)·빨강(고점)으로 바뀝니다. 그래프를 누르면 그날 값을 보여 드립니다.</div>
+  <div id="sgMinis"></div>
+</div>
+
+<div class="card note">
+  <h2>📘 읽는 법</h2>
+  <p><b>점등(켜짐)</b>: 지표가 조건 안에 들어왔다는 뜻입니다. 바닥 신호가 6개 이상이면 "바닥 구간", 고점 신호가 5개 이상이면 "고점 구간 경보"를 띄웁니다. 3~4개부터는 "주의"로 미리 알려 드립니다.</p>
+  <p><b>1. 장기보유자 원가 배수</b>: 지금 가격 ÷ 장기보유자(155일 넘게 들고 있는 사람)의 평균 매수 단가입니다. 원표의 CVDD는 유료 자료라 같은 성격(오래 가진 사람들의 원가 바닥선)의 무료 지표로 바꿨습니다. 2025년 10월 고점 때 약 3.3배였습니다.</p>
+  <p><b>2. MVRV</b>: 시가총액 ÷ 실현가치(코인마다 마지막으로 거래된 가격의 합)입니다. 1 아래면 보유자들이 평균적으로 손실 중입니다. 2024년 3월 고점 때 약 2.8이었습니다.</p>
+  <p><b>3. NUPL</b>: 전체 보유자의 장부상 손익(아직 팔지 않은 이익·손실) 비율입니다. 0% 아래는 시장 전체가 손실, 55% 위는 큰 이익(과열)입니다. 2025년 10월 고점 때 약 56%였습니다.</p>
+  <p><b>4. 사이클 점수(0~100)</b>: MVRV·NUPL·메이어 배수(가격 ÷ 200일 평균)를 지난 바닥=0, 지난 고점=100으로 바꿔 평균 낸 자체 점수입니다. 원표의 Cycle Score는 만든 방법이 공개되지 않아 비슷한 방식으로 만들었습니다.</p>
+  <p><b>5. 아룬 지표(주봉)</b>: 최근 25주 안에서 최고가·최저가가 얼마나 최근에 나왔는지로 추세를 봅니다. −100은 "계속 신저가", +100은 "계속 신고가"입니다. 추세를 보는 지표라 고점 신호는 다른 지표와 함께 봐야 합니다.</p>
+  <p><b>6. 반감기 후 경과일</b>: 원표의 "Stock-to-Flow 965"는 실제로 2024년 4월 20일 반감기(새로 캐는 양이 절반으로 주는 날)부터 지난 날수와 정확히 같아 이것으로 계산했습니다. 지난 바닥들은 반감기 후 약 890~920일, 고점들은 약 525~550일에 왔습니다. 다음 반감기는 2028년 4월쯤입니다.</p>
+  <p><b>7. SOPR(7일 평균)</b>: 실제로 팔린 코인이 이익을 보고 팔렸는지(1 위) 손해를 보고 팔렸는지(1 아래)입니다. 하루 값은 많이 흔들려서 7일 평균으로 봅니다.</p>
+  <p><b>8. 실현손익 편차</b>: 하루 동안 실제로 확정된 이익−손실 금액이 최근 1년 평균에서 얼마나 벗어났는지를 σ(표준편차, 평소 흔들림 폭) 단위로 잰 값입니다. −2σ 아래면 겁에 질린 대규모 손절(투매), +2σ 위면 대규모 차익 실현입니다. 원표의 Loss Deviation이 같은 성격입니다.</p>
+  <p>⚠ 온체인 무료 자료는 <b>7일 늦게</b> 나옵니다. 그래서 MVRV·NUPL·장기보유자 원가 배수의 최근 며칠은 "마지막 실제 값 × 그 뒤 가격 변화"로 추정해 보여 드립니다(실현가치는 천천히 움직여서 오차가 작습니다). 7·8번은 마지막 실제 값을 그대로 씁니다.</p>
+  <p>⚠ 고점 조건은 2024~2025년 사이클 고점 값에 맞춰 정했습니다. 사이클마다 고점이 낮아지는 경향이 있어 다음 고점에서는 일부만 켜질 수 있습니다. 신호판은 판단을 돕는 도구일 뿐 투자 결정을 대신하지 않습니다.</p>
+  <p class="muted">자료: 온체인 = BGeometrics 무료 API(가입·키 없음, 하루 15번 제한이라 하루 한 번만 받아 저장) · 가격 = 바이낸스(실패 시 CryptoCompare). 받은 자료는 이 기기에 쌓여서 4년보다 긴 기록이 점점 늘어납니다.</p>
+</div>
+
+<div class="card">
+  <details>
+    <summary>⚙ 자료 연결 상태</summary>
+    <div class="note" id="sgSrc" style="margin-top:8px"></div>
+    <div class="btns"><button id="sgRefresh">온체인 자료 지금 다시 받기</button></div>
+    <div class="note" style="margin-top:10px">온체인 자료가 계속 "연결 실패"로 나오면 중계 주소(Cloudflare Worker 등)를 넣어 주세요. 주소 안에 <b>{url}</b>을 쓰면 그 자리에, 없으면 맨 끝에 원래 주소가 붙습니다.</div>
+    <div class="btns"><input id="sgProxy" placeholder="예) https://내워커.workers.dev/?url={url}" style="flex:1;min-width:0;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px"><button id="sgProxySave">저장</button></div>
+  </details>
+</div>
 </div>
 </div>
 
@@ -762,7 +841,7 @@ $('mmabtn').onclick=()=>{SHOWMMA=!SHOWMMA;$('mmabtn').classList.toggle('on',SHOW
 $('tdbtn').onclick=()=>{SHOWTD=!SHOWTD;$('tdbtn').classList.toggle('on',SHOWTD);draw()};
 $('wmabtn').onclick=()=>{SHOWWMA=!SHOWWMA;$('wmabtn').classList.toggle('on',SHOWWMA);draw()};
 document.querySelectorAll('.tools button[data-u]').forEach(bt=>bt.onclick=()=>{CU=bt.dataset.u;LS.set('bct_cu'+SCN,CU);setupUI();VIEW=clampView(VIEW.a,VIEW.b);draw()});
-document.querySelectorAll('#tabs button').forEach(bt=>bt.onclick=()=>{SCN=+bt.dataset.s;LS.set('bct_tab',SCN);CU=LS.get('bct_cu'+SCN,SCX[SCN].cu);RANGE=SCX[SCN].ranges[0][0];SEL=null;resetView();setupUI();render()});
+document.querySelectorAll('#tabs button[data-s]').forEach(bt=>bt.onclick=()=>{VIEWMODE='scn';LS.set('bct_view','scn');applyView();SCN=+bt.dataset.s;LS.set('bct_tab',SCN);CU=LS.get('bct_cu'+SCN,SCX[SCN].cu);RANGE=SCX[SCN].ranges[0][0];SEL=null;resetView();setupUI();render()});
 const HOW1=`<p><b>① 쐐기 시나리오</b>의 선은 보내 주신 차트에 직접 그리신 <b>빨간 선</b>을 기준으로 합니다(원본 그래프 보기에서 두 장 확인). 금색 예상 경로(2027.7 바닥 → 2030.10 고점)는 처음 그래프의 것을 그대로 둡니다.</p>
 <p><b>빨간 고점선</b>: 고점끼리 이은 선입니다. 그리신 선을 실제 사이클 고점인 2021년 11월(약 69,000달러)과 2025년 10월(약 126,200달러)에 맞췄습니다. <b>일봉 종가</b>가 이 선 위로 마감하면 "돌파 신호"를 띄웁니다.</p>
 <p><b>빨간선 B·C (지지선, 아래에서 받치는 선)</b>: 그리신 지지선(위쪽 A는 삭제)을 각각 가장 가까운 <b>실제 월봉 저점 두 곳</b>에 맞춰 다시 그었습니다(분홍 동그라미가 맞춘 저점). <b>일봉 종가</b>가 선 아래로 마감하면 "이탈", 다시 위로 마감하면 "회복"을 알려 줍니다. "손으로 그린 선" 버튼을 누르면 그리신 위치 그대로의 선을 점선으로 겹쳐 볼 수 있습니다.</p>
@@ -786,7 +865,7 @@ const HOW2=`<p><b>② 급등 시나리오</b>는 두 번째로 보내 주신 일
 function renderSnapInfo(){const el=$('snapinfo');if(!el||!RL.B)return;
   el.innerHTML=RK.map(k=>{const r=RL[k];return `• 빨간선 ${k}: `+(r.snapped?`${ymLabel(r.a.m)} 저점 ${fmt(r.a.p)} ↔ ${ymLabel(r.b.m)} 저점 ${fmt(r.b.p)}에 맞춤 · 지금 ${fmt(r.f(nowMF()))}`:`가까운 저점을 못 찾아 그리신 위치 그대로 사용 · 지금 ${fmt(r.f(nowMF()))}`)}).join('<br>')+`<br>• 빨간 고점선: ${ymLabel(L.t1.m)} 고점 ${fmt(L.t1.p)} ↔ ${ymLabel(L.t2.m)} 고점 ${fmt(L.t2.p)} · 지금 ${fmt(nres(nowMF()))}`}
 function setupUI(){
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.s===SCN));
+  document.querySelectorAll('#tabs button[data-s]').forEach(b=>b.classList.toggle('on',VIEWMODE!=='sig'&&+b.dataset.s===SCN));
   $('ranges').innerHTML=SCX[SCN].ranges.map(r=>`<button data-r="${r[0]}" class="${r[0]===RANGE?'on':''}">${r[1]}</button>`).join('');
   $('ranges').querySelectorAll('button').forEach(bt=>bt.onclick=()=>{RANGE=bt.dataset.r;resetView();SEL=null;setupUI();draw()});
   document.querySelectorAll('.tools button[data-u]').forEach(b=>b.classList.toggle('on',b.dataset.u===CU));
@@ -1307,7 +1386,266 @@ $('csinfo').onclick=()=>{const e=$('cshelp');e.style.display=e.style.display==='
 document.querySelectorAll('[data-cs]').forEach(x=>x.classList.toggle('on',x.dataset.cs===CSID));
 csLoadCache(CSID);
 
+/* ===== ④ 바닥·고점 신호판 (온체인 8지표 · 4년 변화) ===== */
+let VIEWMODE=LS.get('bct_view','scn');
+const SG={px:null,bg:{},ts:{},fail:{},D:null,selC:null,selM:{},busy:false,loadedAt:0,err:''};
+const SG_BG='https://bitcoin-data.com/v1/';
+const SG_EP={mvrv:'mvrv',nupl:'nupl',sopr:'sopr',lthrp:'lth-realized-price',nrpl:'nrpl-usd'};
+const SG_EPN={mvrv:'MVRV',nupl:'NUPL',sopr:'SOPR',lthrp:'장기보유자 원가',nrpl:'실현손익'};
+const SG_HALV=[DT(2012,11,28),DT(2016,7,9),DT(2020,5,11),DT(2024,4,20)];
+const SG_DAY=864e5;
+const sgF=(v,d)=>v==null||!isFinite(v)?'-':v.toFixed(d);
+const SG_IND=[
+ {k:'lth',n:'장기보유자 원가 배수',o:'원표 CVDD 대체',f:v=>sgF(v,2)+'배',bz:[-Infinity,1.25],tz:[3.0,Infinity],bl:'1.25배 이하',tl:'3.0배 이상'},
+ {k:'mvrv',n:'MVRV',o:'원표와 같음',f:v=>sgF(v,2),bz:[-Infinity,1],tz:[2.5,Infinity],bl:'1 이하',tl:'2.5 이상'},
+ {k:'nupl',n:'NUPL',o:'원표와 같음',f:v=>v==null||!isFinite(v)?'-':(v*100).toFixed(1)+'%',bz:[-Infinity,0],bx:true,tz:[0.55,Infinity],bl:'0% 미만',tl:'55% 이상'},
+ {k:'cyc',n:'사이클 점수',o:'원표 Cycle Score 대체',f:v=>sgF(v,1),bz:[-Infinity,10],tz:[90,Infinity],bl:'10 이하',tl:'90 이상',lo:0,hi:100},
+ {k:'aroon',n:'아룬 지표(주봉)',o:'원표 BTC Aroon',f:v=>v==null||!isFinite(v)?'-':(v>0?'+':'')+v.toFixed(0),bz:[-Infinity,-80],tz:[80,Infinity],bl:'−80 이하',tl:'+80 이상',lo:-100,hi:100},
+ {k:'halv',n:'반감기 후 경과일',o:'원표 S2F 칸',f:v=>v==null||!isFinite(v)?'-':Math.round(v)+'일',bz:[800,999],tz:[500,580],bl:'800~999일',tl:'500~580일',lo:0},
+ {k:'sopr',n:'SOPR (7일 평균)',o:'원표와 같음',f:v=>sgF(v,4),bz:[-Infinity,1],bx:true,tz:[1.03,Infinity],bl:'1 미만',tl:'1.03 이상'},
+ {k:'nrplz',n:'실현손익 편차',o:'원표 Loss Deviation 대체',f:v=>v==null||!isFinite(v)?'-':(v>=0?'+':'')+v.toFixed(2)+'σ',bz:[-Infinity,-2],tz:[2,Infinity],bl:'−2σ 이하',tl:'+2σ 이상'},
+];
+const sgIn=(v,z,strict)=>v!=null&&isFinite(v)&&v>=z[0]&&(strict?v<z[1]:v<=z[1]);
+const sgState=(ind,v)=>sgIn(v,ind.bz,ind.bx)?'b':sgIn(v,ind.tz)?'t':(v==null||!isFinite(v)?'x':'n');
+
+/* --- 자료 받기 --- */
+async function sgGet(path){
+  const u=SG_BG+path;
+  try{return await getJSON(u,20000)}catch(e){
+    const px=(LS.get('bct_sig_proxy','')||'').trim();
+    if(!px)throw e;
+    return await getJSON(px.includes('{url}')?px.replace('{url}',encodeURIComponent(u)):px+encodeURIComponent(u),25000);
+  }
+}
+function sgParse(j){
+  const a=Array.isArray(j)?j:(j&&Array.isArray(j.data)?j.data:[]);const out=[];
+  for(const r of a){if(!r||!r.d)continue;const k=Object.keys(r).find(x=>!['d','unixTs','delayed','message','date'].includes(x));if(!k)continue;const v=parseFloat(r[k]);if(isFinite(v))out.push([String(r.d).slice(0,10),v])}
+  return out.sort((a,b)=>a[0]<b[0]?-1:1);
+}
+function sgMerge(old,neu,keep){const mp=new Map(old||[]);for(const x of neu)mp.set(x[0],x[1]);return[...mp].sort((a,b)=>a[0]<b[0]?-1:1).slice(-keep)}
+async function sgLoadBG(force){
+  const c=LS.get('bct_sig_bg',{});c.s=c.s||{};c.ts=c.ts||{};c.fail=c.fail||{};
+  const now=Date.now();
+  for(const k of Object.keys(SG_EP)){
+    const fresh=c.s[k]&&c.s[k].length>30&&now-(c.ts[k]||0)<18*3600e3;
+    const cool=c.fail[k]&&now-c.fail[k]<3*3600e3;   // 무료 한도(시간당 10번·하루 15번) 보호
+    if(fresh&&!force)continue;if(cool&&!force)continue;
+    try{const r=sgParse(await sgGet(SG_EP[k]));if(r.length<30)throw new Error('자료 없음');
+      c.s[k]=sgMerge(c.s[k],r,3200);c.ts[k]=now;delete c.fail[k]}
+    catch(e){c.fail[k]=now}
+  }
+  LS.set('bct_sig_bg',c);SG.bg=c.s;SG.ts=c.ts;SG.fail=c.fail;
+}
+async function sgLoadPX(force){
+  const c=LS.get('bct_sig_px',null);
+  if(c&&c.r)SG.px=c.r;
+  if(!force&&c&&Date.now()-c.t<2*3600e3)return;
+  let rows=null;
+  for(const h of['https://api.binance.com','https://data-api.binance.vision','https://api1.binance.com']){try{
+    const a=await getJSON(`${h}/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000`,15000);
+    if(!Array.isArray(a)||!a.length)continue;
+    let b=[];try{b=await getJSON(`${h}/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&endTime=${a[0][0]-1}`,15000)}catch(e){}
+    rows=[...(Array.isArray(b)?b:[]),...a].map(r=>[isoD(r[0]),+r[4]]);break}catch(e){}}
+  if(!rows){try{const j=await getJSON('https://min-api.cryptocompare.com/data/v2/histoday?fsym=BTC&tsym=USD&limit=2000',20000);
+    rows=j.Data.Data.filter(x=>x.close>0).map(x=>[isoD(x.time*1000),x.close])}catch(e){}}
+  if(rows&&rows.length>300){SG.px=sgMerge(SG.px,rows,3200);LS.set('bct_sig_px',{t:Date.now(),r:SG.px})}
+}
+
+/* --- 계산 --- */
+function sgCompute(){
+  const P=SG.px;if(!P||P.length<300)return null;
+  const N=P.length,day=P.map(x=>x[0]),px=P.map(x=>x[1]),pi=new Map(day.map((d,i)=>[d,i]));
+  const bg=SG.bg||{};
+  // 7일 평균 SOPR, 1년 기준 실현손익 편차
+  const so=bg.sopr||[],so7=new Map();{let s=0;for(let i=0;i<so.length;i++){s+=so[i][1];if(i>=7)s-=so[i-7][1];if(i>=6)so7.set(so[i][0],s/7)}}
+  const nr=bg.nrpl||[],nz=new Map();
+  for(let i=0;i<nr.length;i++){const lo=Math.max(0,i-364);if(i-lo+1<180)continue;let s=0,s2=0;for(let j=lo;j<=i;j++){s+=nr[j][1];s2+=nr[j][1]*nr[j][1]}const n=i-lo+1,m=s/n,sd=Math.sqrt(Math.max(0,s2/n-m*m));if(sd>0)nz.set(nr[i][0],(nr[i][1]-m)/sd)}
+  // 늦게 오는 온체인 값: 최대 12일까지 이어 쓰기(가격 반영 추정은 scale 함수)
+  const carry=(mp,scale)=>{const out=new Array(N).fill(null),src=new Array(N).fill(null);let last=null;
+    for(let i=0;i<N;i++){if(mp.has(day[i]))last={v:mp.get(day[i]),i};
+      if(last&&i-last.i<=12){out[i]=i===last.i||!scale?last.v:scale(last.v,px[i]/px[last.i]);src[i]=day[last.i]}}
+    return{v:out,src}};
+  const mvC=carry(new Map(bg.mvrv||[]),(v,r)=>v*r);
+  const nuC=carry(new Map(bg.nupl||[]),(v,r)=>{const m=1/(1-v)*r;return 1-1/m});
+  const lrC=carry(new Map(bg.lthrp||[]));
+  const soC=carry(so7),nzC=carry(nz);
+  const V={},SRC={};
+  V.mvrv=mvC.v;SRC.mvrv=mvC.src;V.nupl=nuC.v;SRC.nupl=nuC.src;V.sopr=soC.v;SRC.sopr=soC.src;V.nrplz=nzC.v;SRC.nrplz=nzC.src;
+  V.lth=lrC.v.map((r,i)=>r?px[i]/r:null);SRC.lth=lrC.src;
+  // 메이어 배수 → 사이클 점수
+  const may=new Array(N).fill(null);{let s=0;for(let i=0;i<N;i++){s+=px[i];if(i>=200)s-=px[i-200];if(i>=199)may[i]=px[i]/(s/200)}}
+  const cl=x=>Math.max(0,Math.min(100,x*100));
+  V.cyc=new Array(N).fill(null);
+  for(let i=0;i<N;i++){const sc=[];if(V.mvrv[i]!=null)sc.push(cl((V.mvrv[i]-0.75)/2.0));if(V.nupl[i]!=null)sc.push(cl((V.nupl[i]+0.25)/0.85));if(may[i]!=null)sc.push(cl((may[i]-0.55)/1.25));if(sc.length>=2&&may[i]!=null)V.cyc[i]=sc.reduce((a,b)=>a+b,0)/sc.length}
+  // 주봉 아룬(25주, 종가 기준)
+  const wk=d=>Math.floor((Date.parse(d)/SG_DAY+3)/7),wc=new Map();for(let i=0;i<N;i++)wc.set(wk(day[i]),px[i]);
+  V.aroon=new Array(N).fill(null);
+  for(let i=0;i<N;i++){const w=wk(day[i]),arr=[];let ok=true;for(let j=w-25;j<w;j++){const c=wc.get(j);if(c==null){ok=false;break}arr.push(c)}if(!ok)continue;arr.push(px[i]);
+    let hi=0,lo=0;for(let j=0;j<arr.length;j++){if(arr[j]>=arr[hi])hi=j;if(arr[j]<=arr[lo])lo=j}V.aroon[i]=100*hi/25-100*lo/25}
+  // 반감기 후 경과일
+  V.halv=day.map(d=>{const t=Date.parse(d);let h=null;for(const x of SG_HALV)if(x<=t)h=x;return h==null?null:Math.round((t-h)/SG_DAY)});
+  // 표시 구간: 최근 4년
+  const st=Math.max(0,N-1461);
+  const D={day:day.slice(st),px:px.slice(st),V:{},SRC,may:may.slice(st),cb:[],ct:[],cn:[]};
+  for(const ind of SG_IND)D.V[ind.k]=V[ind.k].slice(st);
+  for(let i=0;i<D.day.length;i++){let b=0,t=0,n=0;for(const ind of SG_IND){const s=sgState(ind,D.V[ind.k][i]);if(s!=='x')n++;if(s==='b')b++;else if(s==='t')t++}D.cb.push(b);D.ct.push(t);D.cn.push(n)}
+  D.L={};const L=D.day.length-1;
+  for(const ind of SG_IND){let j=L;while(j>=0&&D.V[ind.k][j]==null)j--;
+    const v=j>=0?D.V[ind.k][j]:null,src=SRC[ind.k]?SRC[ind.k][st+Math.max(j,0)]:null;
+    D.L[ind.k]={v,s:sgState(ind,v),d:j>=0?D.day[j]:null,src,est:src&&j>=0&&src!==D.day[j]&&['mvrv','nupl','lth'].includes(ind.k)}}
+  D.b=SG_IND.filter(x=>D.L[x.k].s==='b');D.t=SG_IND.filter(x=>D.L[x.k].s==='t');D.n=SG_IND.filter(x=>D.L[x.k].s!=='x').length;
+  return D;
+}
+
+/* --- 그리기 도구 --- */
+function sgCanvas(cv,h){const r=cv.getBoundingClientRect(),dp=window.devicePixelRatio||1;const w=r.width;if(!w)return null;cv.style.height=h+'px';cv.width=Math.round(w*dp);cv.height=Math.round(h*dp);const g=cv.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+const sgDL=d=>d?`${d.slice(0,4)}.${d.slice(5,7)}.${d.slice(8,10)}`:'-';
+const sgMD=d=>d?`${+d.slice(5,7)}.${+d.slice(8,10)}`:'-';
+function sgYears(g,D,x0,w,y0,y1){g.save();g.font='11px sans-serif';g.fillStyle='#93a0c4';g.textAlign='center';g.strokeStyle='rgba(147,160,196,.18)';g.lineWidth=1;const n=D.day.length;
+  for(let i=1;i<n;i++)if(D.day[i].slice(5)==='01-01'){const x=x0+i/(n-1)*w;g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();g.fillText("'"+D.day[i].slice(2,4),x,y1+12)}g.restore()}
+function sgPointer(cv,cb){
+  let down=false;const at=e=>{const r=cv.getBoundingClientRect();cb((e.clientX-r.left)/r.width)};
+  cv.addEventListener('pointerdown',e=>{down=true;at(e)});
+  cv.addEventListener('pointermove',e=>{if(down||e.pointerType==='mouse')at(e)});
+  const up=()=>{down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',up);
+  for(const t of['contextmenu','selectstart','dragstart'])cv.addEventListener(t,e=>e.preventDefault());
+}
+
+/* 신호 개수 그래프 */
+const SG_CP={l:6,r:6,t:10,b:18};
+function sgDrawCount(){
+  const D=SG.D,cv=$('sgCnt');if(!D||!cv)return;const C=sgCanvas(cv,230);if(!C)return;const{g,w,h}=C,P=SG_CP;
+  const W=w-P.l-P.r,H=h-P.t-P.b,mid=P.t+H/2,n=D.day.length,X=i=>P.l+i/(n-1)*W,Y=c=>c/8*(H/2);
+  g.fillStyle='rgba(61,139,255,.07)';g.fillRect(P.l,mid,W,H/2);g.fillStyle='rgba(255,77,94,.06)';g.fillRect(P.l,P.t,W,H/2);
+  g.strokeStyle='rgba(147,160,196,.15)';g.lineWidth=1;for(const c of[2,4,6,8])for(const s of[-1,1]){const y=mid-s*Y(c);g.beginPath();g.moveTo(P.l,y);g.lineTo(P.l+W,y);g.stroke()}
+  sgYears(g,D,P.l,W,P.t,P.t+H);
+  // 경보선(고점 5, 바닥 6)
+  g.setLineDash([4,4]);g.strokeStyle='rgba(255,77,94,.7)';g.beginPath();g.moveTo(P.l,mid-Y(5));g.lineTo(P.l+W,mid-Y(5));g.stroke();
+  g.strokeStyle='rgba(61,139,255,.8)';g.beginPath();g.moveTo(P.l,mid+Y(6));g.lineTo(P.l+W,mid+Y(6));g.stroke();g.setLineDash([]);
+  const area=(arr,sgn,col)=>{g.beginPath();g.moveTo(X(0),mid);for(let i=0;i<n;i++){g.lineTo(X(i),mid-sgn*Y(arr[i]))}g.lineTo(X(n-1),mid);g.closePath();g.fillStyle=col;g.fill()};
+  area(D.ct,1,'rgba(255,77,94,.85)');area(D.cb,-1,'rgba(61,139,255,.85)');
+  g.strokeStyle='rgba(232,236,247,.35)';g.beginPath();g.moveTo(P.l,mid);g.lineTo(P.l+W,mid);g.stroke();
+  // 가격(로그)
+  let lo=Infinity,hi=-Infinity;for(const p of D.px){lo=Math.min(lo,p);hi=Math.max(hi,p)}const L0=Math.log(lo),L1=Math.log(hi);
+  const PY=p=>P.t+4+(1-(Math.log(p)-L0)/(L1-L0||1))*(H-8);
+  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.4;g.beginPath();for(let i=0;i<n;i++){const x=X(i),y=PY(D.px[i]);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  g.font='bold 11px sans-serif';g.textAlign='left';g.fillStyle='#ff8a96';g.fillText('▲ 고점 신호 (점선=경보 5개)',P.l+4,P.t+11);g.fillStyle='#7fb2ff';g.fillText('▼ 바닥 신호 (점선=6개)',P.l+4,P.t+H-4);
+  g.textAlign='right';g.fillStyle='#e8ecf7';g.font='11px sans-serif';g.fillText('$'+fmtK(hi),P.l+W-2,P.t+11);g.fillText('$'+fmtK(lo),P.l+W-2,P.t+H-4);
+  const s=SG.selC;if(s!=null&&s>=0&&s<n){const x=X(s);g.strokeStyle='#f7a928';g.lineWidth=1.5;g.beginPath();g.moveTo(x,P.t);g.lineTo(x,P.t+H);g.stroke();g.fillStyle='#f7a928';g.beginPath();g.arc(x,PY(D.px[s]),4,0,7);g.fill()}
+  sgTipCount();
+}
+function sgTipCount(){const D=SG.D,el=$('sgCntTip');if(!D||!el)return;const s=SG.selC;if(s==null){el.innerHTML='그래프를 눌러 보세요';return}
+  const nm=k=>SG_IND.find(x=>x.k===k).n,on=c=>SG_IND.filter(x=>sgState(x,D.V[x.k][s])===c).map(x=>x.n);
+  const b=on('b'),t=on('t');
+  el.innerHTML=`<b>${sgDL(D.day[s])}</b> · 가격 ${fmt(D.px[s])}<br><span class="dn">바닥 ${b.length}개</span>${b.length?' ('+b.join(', ')+')':''}<br><span class="up">고점 ${t.length}개</span>${t.length?' ('+t.join(', ')+')':''}`}
+
+/* 지표별 작은 그래프 */
+function sgDrawMini(ind){
+  const D=SG.D,cv=$('sgm_'+ind.k);if(!D||!cv)return;const C=sgCanvas(cv,118);if(!C)return;const{g,w,h}=C;const P={l:4,r:44,t:6,b:16};
+  const W=w-P.l-P.r,H=h-P.t-P.b,arr=D.V[ind.k],n=arr.length,X=i=>P.l+i/(n-1)*W;
+  let lo=Infinity,hi=-Infinity;for(const v of arr)if(v!=null&&isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  if(!isFinite(lo)){g.fillStyle='#93a0c4';g.font='13px sans-serif';g.fillText('자료가 아직 없습니다',P.l+6,h/2);return}
+  for(const z of[ind.bz,ind.tz])for(const e of z)if(isFinite(e)){lo=Math.min(lo,e);hi=Math.max(hi,e)}
+  if(ind.lo!=null)lo=Math.min(lo,ind.lo);if(ind.hi!=null)hi=Math.max(hi,ind.hi);
+  const pd=(hi-lo)*0.06||1;lo-=pd;hi+=pd;const Y=v=>P.t+(1-(v-lo)/(hi-lo))*H;
+  const band=(z,col)=>{const a=Math.max(lo,z[0]),b=Math.min(hi,z[1]);if(b<=a)return;g.fillStyle=col;g.fillRect(P.l,Y(b),W,Y(a)-Y(b))};
+  band(ind.bz,'rgba(61,139,255,.16)');band(ind.tz,'rgba(255,77,94,.15)');
+  g.setLineDash([3,3]);g.lineWidth=1;for(const[z,c]of[[ind.bz,'rgba(61,139,255,.75)'],[ind.tz,'rgba(255,77,94,.75)']])for(const e of z)if(isFinite(e)&&e>lo&&e<hi){g.strokeStyle=c;g.beginPath();g.moveTo(P.l,Y(e));g.lineTo(P.l+W,Y(e));g.stroke();g.fillStyle=c;g.font='10px sans-serif';g.textAlign='left';g.fillText(ind.k==='nupl'?Math.round(e*100)+'%':String(e),P.l+W+3,Y(e)+3)}
+  g.setLineDash([]);sgYears(g,D,P.l,W,P.t,P.t+H);
+  g.lineWidth=1.6;g.lineJoin='round';let prev=null;
+  for(let i=0;i<n;i++){const v=arr[i];if(v==null||!isFinite(v)){prev=null;continue}const x=X(i),y=Y(v);
+    if(prev){const s=sgState(ind,v),c=s==='b'?'#3d8bff':s==='t'?'#ff4d5e':'#cbd3ea';
+      if(ind.k==='halv'&&v<arr[prev.i]){prev={x,y,i};continue}
+      g.strokeStyle=c;g.beginPath();g.moveTo(prev.x,prev.y);g.lineTo(x,y);g.stroke()}
+    prev={x,y,i}}
+  const Lk=D.L[ind.k];if(Lk.v!=null){let j=n-1;while(j>0&&arr[j]==null)j--;const s=Lk.s;g.fillStyle=s==='b'?'#3d8bff':s==='t'?'#ff4d5e':'#f7a928';g.beginPath();g.arc(X(j),Y(arr[j]),4,0,7);g.fill()}
+  const sel=SG.selM[ind.k];if(sel!=null&&arr[sel]!=null){const x=X(sel);g.strokeStyle='#f7a928';g.lineWidth=1;g.beginPath();g.moveTo(x,P.t);g.lineTo(x,P.t+H);g.stroke();
+    const txt=`${sgDL(D.day[sel])}  ${ind.f(arr[sel])}`;g.font='bold 11px sans-serif';const tw=g.measureText(txt).width+10;const bx=Math.min(Math.max(P.l,x-tw/2),P.l+W-tw);
+    g.fillStyle='rgba(11,16,32,.9)';g.fillRect(bx,P.t,tw,17);g.fillStyle='#f7a928';g.textAlign='left';g.fillText(txt,bx+5,P.t+12)}
+}
+
+/* --- 화면 --- */
+function sgBadge(s){return s==='b'?'<span class="sgb sgb-b">바닥 점등</span>':s==='t'?'<span class="sgb sgb-t">고점 점등</span>':s==='x'?'<span class="sgb sgb-x">자료 없음</span>':'<span class="sgb sgb-n">꺼짐</span>'}
+function sgVerdict(b,t,n){
+  if(t>=5)return['v-strong','🔴',`고점 구간 경보 — 고점 신호 ${t}/${n}개 점등`,'과열 지표가 여러 개 켜졌습니다. 지난 사이클 고점들에서 보였던 모습이라, 차익 실현·비중 조절을 검토해 볼 구간입니다.'];
+  if(t>=3)return['v-danger','🟠',`고점 신호 늘어남 — ${t}/${n}개 점등`,'과열 쪽으로 기울고 있습니다. 5개 이상이 되면 "고점 구간 경보"로 바뀝니다.'];
+  if(b>=6)return['v-weak','🔵',`바닥 구간 — 바닥 신호 ${b}/${n}개 점등`,'지난 사이클 바닥들에서 보였던 모습입니다. 다만 바닥 "구간"이라는 뜻이지, 오늘이 최저점이라는 뜻은 아닙니다.'];
+  if(b>=4)return['v-info','🔹',`바닥권 접근 — 바닥 신호 ${b}/${n}개 점등`,'싸지는 쪽 신호가 늘고 있습니다. 6개 이상이면 "바닥 구간"으로 봅니다.'];
+  return['v-ok','⚪',`중간 구간 — 바닥 ${b} · 고점 ${t}`,'바닥도 고점도 뚜렷하지 않은 구간입니다.'];
+}
+function sgChangeNote(D){
+  const today=D.day[D.day.length-1],cur={d:today,b:D.b.map(x=>x.k),t:D.t.map(x=>x.k)};
+  let S=LS.get('bct_sig_seen',null);
+  if(!S||!S.cur)S={cur,prev:null};
+  else if(S.cur.d!==today){S={cur,prev:S.cur}}else S.cur=cur;
+  LS.set('bct_sig_seen',S);
+  const p=S.prev;if(!p)return'';
+  const nm=k=>SG_IND.find(x=>x.k===k).n,diff=(a,b)=>a.filter(x=>!b.includes(x));
+  const items=[...diff(cur.t,p.t).map(k=>`<span class="up">▲ ${nm(k)} 고점 점등</span>`),...diff(cur.b,p.b).map(k=>`<span class="dn">▼ ${nm(k)} 바닥 점등</span>`),
+    ...diff(p.t,cur.t).map(k=>`${nm(k)} 고점 꺼짐`),...diff(p.b,cur.b).map(k=>`${nm(k)} 바닥 꺼짐`)];
+  if(!items.length)return`<div class="sgchg">📣 지난 확인(${sgMD(p.d)}) 이후 바뀐 신호가 없습니다.</div>`;
+  const hot=diff(cur.t,p.t).length>0;
+  return`<div class="sgchg${hot?' hot':''}">📣 지난 확인(${sgMD(p.d)}) 이후 바뀐 신호<br>${items.join('<br>')}</div>`;
+}
+function sgRender(){
+  if(VIEWMODE!=='sig')return;
+  const D=SG.D;
+  const seg=(el,c,cls)=>{el.innerHTML=Array.from({length:8},(_,i)=>`<i class="${i<c?cls:''}"></i>`).join('')};
+  const tab=$('sigtab').querySelector('small');
+  if(!D){$('sgUpd').textContent=SG.err||'자료 불러오는 중…';return}
+  seg($('sgSegB'),D.b.length,'onb');seg($('sgSegT'),D.t.length,'ont');
+  $('sgNumB').textContent=`${D.b.length}/${D.n}`;$('sgNumT').textContent=`${D.t.length}/${D.n}`;
+  const[cls,ic,t1,t2]=sgVerdict(D.b.length,D.t.length,D.n);
+  $('sgVerdict').innerHTML=`<div class="verdict ${cls}"><span class="ic">${ic}</span><div>${t1}<small>${t2}</small></div></div>`;
+  $('sgChange').innerHTML=SG.chg||'';
+  tab.textContent=`지금 바닥 ${D.b.length} · 고점 ${D.t.length} (8개 중)`;
+  const last=D.day[D.day.length-1];
+  const ocd=Object.values(SG.ts||{}).length?Math.max(...Object.keys(SG_EP).map(k=>{const a=SG.bg[k];return a&&a.length?Date.parse(a[a.length-1][0]):0})):0;
+  $('sgUpd').innerHTML=`가격 ${sgDL(last)} ${fmt(D.px[D.px.length-1])} · 온체인 실제 값 ${ocd?sgDL(isoD(ocd)):'없음'}까지(무료 자료 7일 지연)`;
+  // 표
+  $('sgTable').innerHTML=`<table class="sgt"><tr><th>지표 · 조건</th><th>현재값</th><th>신호</th></tr>`+SG_IND.map((ind,i)=>{const L=D.L[ind.k];
+    return`<tr class="${L.s==='b'?'rb':L.s==='t'?'rt':''}"><td><b>${i+1}. ${ind.n}</b><small>${ind.o}</small><small><span class="dn">바닥 ${ind.bl}</span> · <span class="up">고점 ${ind.tl}</span></small></td><td><b>${ind.f(L.v)}</b><small>${L.est?sgMD(L.src)+' 값+가격 추정':L.src&&L.src!==L.d?sgMD(L.src)+' 기준':''}</small></td><td>${sgBadge(L.s)}</td></tr>`}).join('')+`</table>`;
+  // 작은 그래프 틀
+  const box=$('sgMinis');
+  if(!box.dataset.ok){box.innerHTML=SG_IND.map((ind,i)=>`<div class="sgmini"><div class="sgmh"><b>${i+1}. ${ind.n}</b><span id="sgmv_${ind.k}"></span></div><canvas id="sgm_${ind.k}"></canvas></div>`).join('');box.dataset.ok=1;
+    for(const ind of SG_IND)sgPointer($('sgm_'+ind.k),f=>{const n=SG.D.day.length,P={l:4,r:44},w=$('sgm_'+ind.k).getBoundingClientRect().width;const x=f*w;SG.selM[ind.k]=Math.max(0,Math.min(n-1,Math.round((x-P.l)/(w-P.l-P.r)*(n-1))));sgDrawMini(ind)})}
+  for(const ind of SG_IND){const L=D.L[ind.k];$('sgmv_'+ind.k).innerHTML=`${ind.f(L.v)} ${sgBadge(L.s)}`;sgDrawMini(ind)}
+  sgDrawCount();
+  // 연결 상태
+  const now=Date.now();
+  $('sgSrc').innerHTML=Object.keys(SG_EP).map(k=>{const a=SG.bg[k],ok=a&&a.length;const f=SG.fail[k];
+    return`• ${SG_EPN[k]}: ${ok?`${a.length}일치 (${sgDL(a[a.length-1][0])}까지)`:'없음'}${SG.ts[k]?` · 받은 때 ${new Date(SG.ts[k]+9*3600e3).toISOString().slice(5,16).replace('T',' ')}`:''}${f&&now-f<3*3600e3?' · <span class="up">최근 연결 실패</span>':''}`}).join('<br>')+`<br>• 가격: ${SG.px?SG.px.length+'일치':'없음'}`;
+}
+async function sgLoad(force){
+  if(SG.busy)return;SG.busy=true;
+  try{
+    if(!SG.D){SG.px=(LS.get('bct_sig_px',null)||{}).r||null;const c=LS.get('bct_sig_bg',{});SG.bg=c.s||{};SG.ts=c.ts||{};SG.fail=c.fail||{};SG.D=sgCompute();if(SG.D)sgRender()}
+    if(!force&&Date.now()-SG.loadedAt<10*60e3&&SG.D){sgRender();return}
+    $('sgUpd').textContent='자료 받는 중…';
+    await Promise.all([sgLoadPX(force),sgLoadBG(force)]);
+    SG.loadedAt=Date.now();SG.D=sgCompute();
+    if(SG.D){SG.chg=sgChangeNote(SG.D);SG.err=''}else SG.err='가격 자료를 받지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.';
+    const miss=Object.keys(SG_EP).filter(k=>!(SG.bg[k]&&SG.bg[k].length));
+    if(miss.length)SG.chg=(SG.chg||'')+`<div class="sgchg">⚠ 온체인 자료(${miss.map(k=>SG_EPN[k]).join(', ')})를 아직 받지 못했습니다. 아래 "자료 연결 상태"를 확인해 주세요.</div>`;
+  }finally{SG.busy=false}
+  sgRender();
+}
+function applyView(){
+  const sig=VIEWMODE==='sig';
+  $('scnView').hidden=sig;$('sigView').hidden=!sig;
+  document.querySelectorAll('#tabs button[data-s]').forEach(b=>b.classList.toggle('on',!sig&&+b.dataset.s===SCN));
+  $('sigtab').classList.toggle('on',sig);
+  if(sig)sgLoad(false);
+}
+$('sigtab').onclick=()=>{VIEWMODE='sig';LS.set('bct_view','sig');applyView();window.scrollTo(0,0)};
+sgPointer($('sgCnt'),f=>{const D=SG.D;if(!D)return;const n=D.day.length,w=$('sgCnt').getBoundingClientRect().width,x=f*w;SG.selC=Math.max(0,Math.min(n-1,Math.round((x-SG_CP.l)/(w-SG_CP.l-SG_CP.r)*(n-1))));sgDrawCount()});
+$('sgRefresh').onclick=()=>{SG.loadedAt=0;sgLoad(true)};
+$('sgProxy').value=LS.get('bct_sig_proxy','');
+$('sgProxySave').onclick=()=>{LS.set('bct_sig_proxy',$('sgProxy').value.trim());SG.loadedAt=0;const c=LS.get('bct_sig_bg',{});c.fail={};LS.set('bct_sig_bg',c);sgLoad(true)};
+{let rt2;window.addEventListener('resize',()=>{clearTimeout(rt2);rt2=setTimeout(()=>{if(VIEWMODE==='sig'&&SG.D)sgRender()},150)})}
+
 async function boot(){
+  applyView();
   $('status').textContent='가격 불러오는 중…';
   mergeData(null);applyTick();setupUI();render();
   csFetch(CSID).then(()=>{if(chartGeom)draw()});
